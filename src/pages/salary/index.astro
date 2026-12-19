@@ -1,0 +1,171 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SITE } from '../../config/site';
+import { calculateTedori, formatMan, formatYen, SALARY_TIERS } from '../../data/tedori';
+
+const rows = SALARY_TIERS.map((tier) => ({
+  tier,
+  u40: calculateTedori({ grossMan: tier.grossMan, ageGroup: 'u40', dependents: 'none', bonusMonths: 2, prefecture: 'tokyo' }),
+  age40: calculateTedori({ grossMan: tier.grossMan, ageGroup: '40to64', dependents: 'none', bonusMonths: 2, prefecture: 'tokyo' }),
+  spouse: calculateTedori({ grossMan: tier.grossMan, ageGroup: 'u40', dependents: 'spouse', bonusMonths: 2, prefecture: 'tokyo' }),
+}));
+
+const salaryFaqs = [
+  {
+    q: '年収200万円〜1,500万円で手取り率はどのくらい変化しますか？',
+    a: '40歳未満・独身・東京（協会けんぽ 9.91%）の条件では、年収200万円で約81.5%、年収500万円で約77.6%、年収1,000万円で約72.5%、年収1,500万円で約68.0%と段階的に低下します。',
+  },
+  {
+    q: '40歳以上になると年間手取りはいくら下がりますか？',
+    a: '40〜64歳は介護保険料（2026年度 協会けんぽ本人負担 0.795%）が加わるため、年収500万円で年約3.2万円、年収1,000万円で年約6.5万円ほど手取りが減少します。',
+  },
+  {
+    q: '手取り1,000万円に到達するには額面年収はいくら必要ですか？',
+    a: '独身・40歳未満の会社員モデルでは、額面年収1,470万〜1,500万円が手取り1,000万円のラインになります。',
+  },
+];
+
+const collectionLd = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: '年収200万〜1,500万円 手取り早見表（2026年最新）',
+  url: `${SITE.url}/salary/`,
+  inLanguage: 'ja',
+  description: '2026年税制改正・協会けんぽ料率に基づく年収200万円〜1,500万円の手取り・社会保険料・税金・ふるさと納税上限の全20段階比較一覧。',
+  mainEntity: {
+    '@type': 'ItemList',
+    itemListElement: SALARY_TIERS.map((t, idx) => ({
+      '@type': 'ListItem',
+      position: idx + 1,
+      name: `${t.label}の手取り・内訳`,
+      url: `${SITE.url}/salary/${t.slug}/`,
+    })),
+  },
+};
+
+const breadcrumbLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'ホーム', item: `${SITE.url}/` },
+    { '@type': 'ListItem', position: 2, name: '年収別手取り一覧', item: `${SITE.url}/salary/` },
+  ],
+};
+
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: salaryFaqs.map((f) => ({
+    '@type': 'Question',
+    name: f.q,
+    acceptedAnswer: { '@type': 'Answer', text: f.a },
+  })),
+};
+---
+
+<BaseLayout
+  title="年収200万〜1,500万円 手取り早見表【2026年】 | Jptedori"
+  description="2026年税制改正・協会けんぽ料率対応。年収200万円から1,500万円まで20段階の年間手取り・月額手取り・40歳以上介護保険・配偶者控除・ふるさと納税上限を一覧比較。"
+  jsonLd={[collectionLd, breadcrumbLd, faqLd]}
+>
+  <section class="w-full py-12 sm:py-16 px-4 sm:px-6" style="background:var(--bg);color:var(--ink)">
+    <div class="mx-auto max-w-[1024px] space-y-10">
+      <nav aria-label="パンくずリスト" class="text-[12px]" style="color:var(--muted)">
+        <a href="/" class="apple-link">ホーム</a>
+        <span class="mx-1.5">/</span>
+        <span>年収別手取り一覧</span>
+      </nav>
+
+      <div class="space-y-3">
+        <p class="text-[13px] font-semibold" style="color:var(--accent-link)">全20段階・2026年基準</p>
+        <h1 class="text-3xl sm:text-[44px] font-semibold leading-tight tracking-tight" style="color:var(--ink)">
+          年収200万〜1,500万円 手取り早見表
+        </h1>
+        <p class="max-w-[740px] text-[15px] leading-relaxed" style="color:var(--muted)">
+          東京・協会けんぽ（9.91%）・賞与2ヶ月分を標準条件として、40歳未満（独身）・40〜64歳（介護保険あり）・配偶者控除ありの3パターンを横断比較しています。各年収の詳細ページで内訳と節税ポイントを確認できます。
+        </p>
+      </div>
+
+      <div class="overflow-x-auto apple-card">
+        <table class="w-full text-left border-collapse text-[14px] tabular-nums">
+          <thead>
+            <tr style="border-bottom:1px solid var(--border);background:var(--surface);color:var(--muted)">
+              <th class="py-3.5 px-4 font-semibold">額面年収</th>
+              <th class="py-3.5 px-4 font-semibold">手取り（40歳未満・独身）</th>
+              <th class="py-3.5 px-4 font-semibold">手取り率</th>
+              <th class="py-3.5 px-4 font-semibold hidden sm:table-cell">40〜64歳（介護あり）</th>
+              <th class="py-3.5 px-4 font-semibold hidden md:table-cell">配偶者あり（40歳未満）</th>
+              <th class="py-3.5 px-4 font-semibold hidden lg:table-cell">ふるさと納税上限</th>
+              <th class="py-3.5 px-4 font-semibold text-right">詳細</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(({ tier, u40, age40, spouse }) => (
+              <tr style="border-bottom:1px solid var(--border)">
+                <td class="py-3.5 px-4 font-semibold whitespace-nowrap" style="color:var(--ink)">{tier.label}</td>
+                <td class="py-3.5 px-4 font-semibold whitespace-nowrap" style="color:var(--ink)">{formatMan(u40.annualNet)}</td>
+                <td class="py-3.5 px-4 font-semibold whitespace-nowrap" style="color:var(--accent-link)">{u40.takeHomeRate.toFixed(1)}%</td>
+                <td class="py-3.5 px-4 hidden sm:table-cell whitespace-nowrap" style="color:var(--muted)">{formatMan(age40.annualNet)}</td>
+                <td class="py-3.5 px-4 hidden md:table-cell whitespace-nowrap" style="color:var(--muted)">{formatMan(spouse.annualNet)}</td>
+                <td class="py-3.5 px-4 hidden lg:table-cell whitespace-nowrap" style="color:var(--muted)">{formatYen(u40.furusatoLimit)}</td>
+                <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                  <a href={`/salary/${tier.slug}/`} class="apple-link font-semibold">内訳を見る &rsaquo;</a>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Calculation Formula & Key Takeaways -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="apple-card p-6 space-y-3">
+          <h2 class="text-[20px] font-semibold" style="color:var(--ink)">早見表の見方と3つのチェックポイント</h2>
+          <ul class="space-y-2 text-[14px] leading-relaxed list-disc pl-5" style="color:var(--muted)">
+            <li><strong style="color:var(--ink)">社会保険料の料率</strong>：健康保険 4.955%（東京）、介護保険 0.795%（40〜64歳）、厚生年金 9.15%、雇用保険 0.55% を適用。</li>
+            <li><strong style="color:var(--ink)">2026年税制改正</strong>：給与所得控除の最低保障額 65万円 および所得税の基礎控除特例（58万〜95万円）を反映済み。</li>
+            <li><strong style="color:var(--ink)">賞与月数の違い</strong>：賞与0ヶ月（12分割）〜4ヶ月で厚生年金の上限到達タイミングが変わるため、詳細は各ページで比較できます。</li>
+          </ul>
+        </div>
+        <div class="apple-card p-6 space-y-3">
+          <h2 class="text-[20px] font-semibold" style="color:var(--ink)">2026年 手取り計算の標準式</h2>
+          <pre class="overflow-x-auto rounded-xl p-4 text-[12px] leading-relaxed font-mono" style="background:var(--surface);color:var(--ink)"><code>年間手取り = 額面年収 - 社会保険料 - 所得税 - 住民税
+社会保険料 = 健康保険(4.955%) + 厚生年金(9.15%) + 雇用保険(0.55%) + 介護(0.795%)
+所得税 = 課税所得 × 累進税率(5%〜45%) × 1.021
+住民税 = 課税所得 × 10% + 5,000円 - 2,500円</code></pre>
+          <div class="pt-1">
+            <a href="/#calculator" class="apple-pill-btn inline-block px-5 py-2 text-[13px] font-semibold">
+              自分の条件でシミュレーターを開く →
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- FAQ -->
+      <div class="space-y-4">
+        <h2 class="text-2xl font-semibold" style="color:var(--ink)">年収別手取りに関するよくある質問</h2>
+        <div class="divide-y" style="border-top:1px solid var(--border);border-bottom:1px solid var(--border);border-color:var(--border)">
+          {salaryFaqs.map((item) => (
+            <details class="group py-4">
+              <summary class="flex cursor-pointer list-none items-center justify-between gap-4 text-[16px] font-semibold" style="color:var(--ink)">
+                <span>{item.q}</span>
+                <span class="text-[18px]" style="color:var(--muted)">+</span>
+              </summary>
+              <p class="mt-2.5 text-[14px] leading-relaxed" style="color:var(--muted)">{item.a}</p>
+            </details>
+          ))}
+        </div>
+      </div>
+
+      <!-- Collapsed English Summary for Foreign Residents in Japan -->
+      <details class="apple-card p-5">
+        <summary class="cursor-pointer text-[13px] font-semibold" style="color:var(--muted)">
+          English Reference Summary (2026 Japan Take-Home Pay Table)
+        </summary>
+        <p class="mt-3 text-[13px] leading-relaxed" style="color:var(--muted)">
+          This 2026–2027 Japan net salary reference table covers 20 annual gross income tiers from 2,000,000 JPY (200man) to 15,000,000 JPY (1500man) for salaried employees enrolled in Kyokai Kenpo Tokyo (4.955% employee health insurance share), Employees Pension Insurance (9.15% up to monthly and bonus caps), Employment Insurance (0.55%), and optional Nursing Care Insurance (0.795% for ages 40 to 64). Income tax reflects the 2026 Japan tax reform including the 650,000 JPY minimum employment income deduction, progressive national brackets from 5% to 45% plus the 2.1% reconstruction surtax, and 10% local resident tax. Select any salary tier above to inspect full monthly and bonus breakdowns or open the interactive calculator to adjust prefecture rates (Tokyo, Osaka, Aichi, Fukuoka), dependents, and bonus months.
+        </p>
+      </details>
+    </div>
+  </section>
+</BaseLayout>

@@ -1,0 +1,148 @@
+---
+import { SITE } from '../config/site';
+
+interface Props {
+  buttonLabel?: string;
+  defaultHeadline?: string;
+  defaultMetric?: string;
+  defaultSubline?: string;
+  selectorMetric?: string;
+  selectorHeadline?: string;
+}
+
+const {
+  buttonLabel = 'Download 1080×1080 Result Card (PNG)',
+  defaultHeadline = `${SITE.name} Result Summary`,
+  defaultMetric = 'Ready to Share',
+  defaultSubline = SITE.tagline,
+  selectorMetric = '',
+  selectorHeadline = '',
+} = Astro.props;
+---
+
+<div class="no-print inline-flex items-center gap-2">
+  <button
+    type="button"
+    data-share-card
+    data-brand={SITE.name}
+    data-domain={SITE.domain}
+    data-headline={defaultHeadline}
+    data-metric={defaultMetric}
+    data-subline={defaultSubline}
+    data-sel-metric={selectorMetric}
+    data-sel-headline={selectorHeadline}
+    class="ui-card px-4 py-2 text-xs font-bold cursor-pointer inline-flex items-center gap-2 transition hover:opacity-90"
+    style="color:var(--ink)"
+  >
+    <span>⬇</span>
+    <span>{buttonLabel}</span>
+  </button>
+</div>
+
+<script is:inline>
+  (function () {
+    function renderSharePng(opts) {
+      const c = document.createElement('canvas');
+      c.width = 1080;
+      c.height = 1080;
+      const ctx = c.getContext('2d');
+      if (!ctx) return;
+
+      const styles = getComputedStyle(document.documentElement);
+      const bg = (styles.getPropertyValue('--bg') || '#0F172A').trim();
+      const ink = (styles.getPropertyValue('--ink') || '#111827').trim();
+      const muted = (styles.getPropertyValue('--muted') || '#64748B').trim();
+      const accent = (styles.getPropertyValue('--accent') || '#0F766E').trim();
+      const surface = (styles.getPropertyValue('--surface') || '#FFFFFF').trim();
+      const border = (styles.getPropertyValue('--border') || '#CBD5E1').trim();
+
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, 1080, 1080);
+
+      // Framed card
+      ctx.fillStyle = surface;
+      ctx.strokeStyle = border;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.roundRect(72, 72, 936, 936, 36);
+      ctx.fill();
+      ctx.stroke();
+
+      // Top accent bar
+      ctx.fillStyle = accent;
+      ctx.fillRect(72, 72, 936, 18);
+
+      // Brand kicker
+      ctx.fillStyle = accent;
+      ctx.font = '800 30px -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.fillText(String(opts.brand || '').toUpperCase() + ' · VERIFIED SNAPSHOT', 136, 178);
+
+      // Headline (wrapped)
+      ctx.fillStyle = ink;
+      ctx.font = '800 54px -apple-system, BlinkMacSystemFont, sans-serif';
+      const words = String(opts.headline || '').split(/\s+/);
+      let line = '';
+      let y = 290;
+      for (const w of words) {
+        const test = line ? line + ' ' + w : w;
+        if (ctx.measureText(test).width > 800 && line) {
+          ctx.fillText(line, 136, y);
+          line = w;
+          y += 68;
+          if (y > 440) break;
+        } else {
+          line = test;
+        }
+      }
+      if (line) ctx.fillText(line, 136, y);
+
+      // Hero Metric Box
+      ctx.fillStyle = accent;
+      ctx.beginPath();
+      ctx.roundRect(136, 480, 808, 220, 24);
+      ctx.fill();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '900 84px ui-monospace, SFMono-Regular, monospace';
+      ctx.fillText(String(opts.metric || 'Done').slice(0, 18), 184, 622);
+
+      // Subline
+      ctx.fillStyle = muted;
+      ctx.font = '500 32px -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.fillText(String(opts.subline || '').slice(0, 56), 136, 790);
+
+      // Footer watermark
+      ctx.strokeStyle = border;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(136, 875);
+      ctx.lineTo(944, 875);
+      ctx.stroke();
+      ctx.fillStyle = ink;
+      ctx.font = '700 30px ui-monospace, monospace';
+      ctx.fillText('Generated free at ' + String(opts.domain || ''), 136, 940);
+
+      const a = document.createElement('a');
+      a.href = c.toDataURL('image/png');
+      a.download = String(opts.domain || 'result').replace(/[^a-z0-9]/gi, '-') + '-result-card.png';
+      a.click();
+    }
+
+    window.mfExportResultCard = renderSharePng;
+
+    document.querySelectorAll('[data-share-card]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const selM = btn.getAttribute('data-sel-metric');
+        const selH = btn.getAttribute('data-sel-headline');
+        const liveMetric = selM ? (document.querySelector(selM)?.textContent || '').trim() : '';
+        const liveHead = selH ? (document.querySelector(selH)?.textContent || '').trim() : '';
+        renderSharePng({
+          brand: btn.getAttribute('data-brand') || '',
+          domain: btn.getAttribute('data-domain') || '',
+          headline: liveHead || btn.getAttribute('data-headline') || '',
+          metric: liveMetric || btn.getAttribute('data-metric') || '',
+          subline: btn.getAttribute('data-subline') || '',
+        });
+      });
+    });
+  })();
+</script>

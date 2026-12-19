@@ -1,0 +1,11 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PrivacyPolicy from '@mf/core/legal/PrivacyPolicy.astro';
+import { SITE } from '../config/site';
+---
+<BaseLayout
+  title={`プライバシーポリシー | ${SITE.name}`}
+  description={`${SITE.name}のプライバシーポリシー。ブラウザ完結計算の仕組み、アクセス解析（GA4・Clarity）の取り扱い、データ保護方針について。`}
+>
+  <PrivacyPolicy site={SITE} />
+</BaseLayout>

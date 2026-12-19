@@ -1,0 +1,20 @@
+# Jptedori
+
+> 2026・2027年対応 日本の年収手取り計算・社会保険料・ふるさと納税シミュレーター（登録不要・ブラウザ完結）
+
+## Key Pages
+- [手取り計算シミュレーター](https://jptedori.com/): 年収200万〜2,000万円の年間手取り・月額手取り・手取り率・ふるさと納税上限をリアルタイム試算
+- [年収別手取り早見表（20段階）](https://jptedori.com/salary/): 年収200万円〜1,500万円までの詳細内訳・年齢別・扶養別比較
+- [税制・社会保険ガイド一覧](https://jptedori.com/guides/): 2026年税制改正、年収の壁、協会けんぽ料率、賞与手取り、iDeCo・新NISAの実務解説
+- [計算根拠・公的出典](https://jptedori.com/about/): 国税庁・厚生労働省・協会けんぽの一次情報に基づく計算式と更新履歴
+- [プライバシーポリシー](https://jptedori.com/privacy/): アクセス解析・データ保護方針
+- [利用規約](https://jptedori.com/terms/): 免責事項および利用条件
+- [広告・免責事項](https://jptedori.com/refund/): PR・アフィリエイト表記方針
+
+## Agentic & MCP Discovery
+- [AI Catalog (ARD 1.0)](https://jptedori.com/.well-known/ai-catalog.json): Read-only MCP catalog
+- [MCP Server Card](https://jptedori.com/mcp/server-card): Tool schemas (`calculate_jp_tedori`, `lookup_salary_tier`, `estimate_furusato_limit`)
+- [Read-Only MCP Endpoint](https://jptedori.com/mcp): JSON-RPC 2.0 Streamable HTTP endpoint (`tools/list`, `tools/call`)
+
+## Contact
+- Email: calc@jptedori.com

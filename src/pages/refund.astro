@@ -1,0 +1,11 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import RefundPolicy from '@mf/core/legal/RefundPolicy.astro';
+import { SITE } from '../config/site';
+---
+<BaseLayout
+  title={`広告表記・免責事項 | ${SITE.name}`}
+  description={`${SITE.name}のPR・アフィリエイト広告表記方針および外部提携サービスに関する免責事項。`}
+>
+  <RefundPolicy site={SITE} />
+</BaseLayout>

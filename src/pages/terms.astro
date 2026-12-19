@@ -1,0 +1,11 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import TermsOfService from '@mf/core/legal/TermsOfService.astro';
+import { SITE } from '../config/site';
+---
+<BaseLayout
+  title={`利用規約 | ${SITE.name}`}
+  description={`${SITE.name}の利用規約。無料シミュレーターの利用範囲、計算結果の免責事項、アフィリエイト広告表記方針について。`}
+>
+  <TermsOfService site={SITE} />
+</BaseLayout>

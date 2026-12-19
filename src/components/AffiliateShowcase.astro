@@ -1,0 +1,190 @@
+---
+import { SITE } from '../config/site';
+
+export interface AffiliateItem {
+  slug: string;
+  name: string;
+  desc: string;
+  badge?: string;
+  bestFor?: string;
+  priceHint?: string;
+  ctaLabel?: string;
+}
+
+interface Props {
+  heading?: string;
+  subheading?: string;
+  sourceTag?: string;
+  compact?: boolean;
+  items?: AffiliateItem[];
+  disclosureText?: string;
+}
+
+const defaultItems: AffiliateItem[] = SITE.defaultAffiliates.slice(0, 3).map((a: any, idx: number) => ({
+  slug: a.slug,
+  name: a.name,
+  desc: a.desc,
+  badge: a.badge || (idx === 0 ? 'Editor Top Pick' : idx === 1 ? 'Best Value' : 'Power Users'),
+  bestFor: a.bestFor || (idx === 0 ? 'Best Overall' : idx === 1 ? 'Small Teams' : 'High Volume'),
+  priceHint: a.priceHint || 'Transparent pricing',
+  ctaLabel: a.ctaLabel || `Visit ${a.name} →`,
+}));
+
+const {
+  heading = `Top Vetted ${SITE.name} Recommendations (2026)`,
+  subheading = 'Independent side-by-side comparison evaluated on pricing transparency, ease of use, and real-world reliability.',
+  sourceTag = 'affiliate_showcase',
+  compact = false,
+  items = defaultItems,
+  disclosureText = `Editorial disclosure: ${SITE.name} is reader-supported. Some links below are partner links routed through /api/go — if you sign up, we may earn a commission at zero extra cost to you.`,
+} = Astro.props;
+const hasStaticActiveAffiliate = Array.isArray(SITE.defaultAffiliates) && SITE.defaultAffiliates.some((a: any) => Boolean(a && a.enabled && /^https?:\/\//i.test(String(a.url || '').trim())));
+const showZeroPaywallBadge = SITE.monetization === 'affiliate' || SITE.monetization === 'ads';
+---
+
+<section
+  class={`no-print space-y-4${hasStaticActiveAffiliate ? '' : ' hidden'}`}
+  data-partner-showcase={sourceTag}
+>
+  <div class="ui-card p-5 sm:p-6 space-y-5">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b pb-4" style="border-color:var(--border)">
+      <div class="space-y-1">
+        <span
+          class="inline-block px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider"
+          style="background:color-mix(in srgb, var(--accent,#0F766E) 14%, transparent);color:var(--accent,#0F766E);border-radius:calc(var(--radius,10px) / 2)"
+        >
+          Reader-Supported Comparison · Updated {SITE.year}
+        </span>
+        <h2 class="text-lg sm:text-xl font-extrabold tracking-tight" style="color:var(--ink)">{heading}</h2>
+        <p class="text-xs sm:text-sm max-w-2xl" style="color:var(--muted)">{subheading}</p>
+      </div>
+      {showZeroPaywallBadge && (
+        <div class="font-mono text-[11px] shrink-0" style="color:var(--muted)">
+          100% Free to Use · Zero Paywall
+        </div>
+      )}
+    </div>
+
+    <div class={`grid grid-cols-1 ${compact ? 'md:grid-cols-3' : 'md:grid-cols-3'} gap-4`} data-partner-grid>
+      {items.map((item, idx) => (
+        <article
+          class="flex flex-col justify-between p-4 border transition"
+          data-partner-card={item.slug}
+          style={`background:${idx === 0 ? 'var(--surface-alt)' : 'var(--surface)'};border-color:${idx === 0 ? 'var(--accent)' : 'var(--border)'};border-radius:var(--radius,10px)`}
+        >
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span
+                data-aff-badge
+                class="px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider"
+                style={`background:${idx === 0 ? 'var(--accent)' : 'var(--surface-alt)'};color:${idx === 0 ? 'var(--accent-ink,#FFFFFF)' : 'var(--ink)'};border-radius:6px`}
+              >
+                {item.badge || (idx === 0 ? 'Top Pick' : 'Verified')}
+              </span>
+              <span data-aff-bestfor class="font-mono text-[10px] font-semibold" style="color:var(--muted)">
+                {item.bestFor || 'Recommended'}
+              </span>
+            </div>
+
+            <h3 data-aff-name class="text-base font-extrabold leading-snug" style="color:var(--ink)">
+              {item.name}
+            </h3>
+            <p data-aff-desc class="text-xs leading-relaxed" style="color:var(--muted)">
+              {item.desc}
+            </p>
+            {!compact && item.priceHint && (
+              <div class="pt-1 font-mono text-[11px] font-semibold" style="color:var(--ink)">
+                Pricing: <span data-aff-price style="color:var(--accent)">{item.priceHint}</span>
+              </div>
+            )}
+          </div>
+
+          <div class="pt-4 mt-4 border-t" style="border-color:var(--border)">
+            <a
+              href={`/api/go?p=${encodeURIComponent(item.slug)}`}
+              target="_blank"
+              rel="sponsored nofollow noopener"
+              data-ui-aff-link={item.slug}
+              data-ui-aff-source={sourceTag}
+              class={`${idx === 0 ? 'ui-btn-primary' : 'ui-card'} block w-full text-center px-4 py-2.5 text-xs font-bold transition`}
+            >
+              <span data-aff-cta>{item.ctaLabel || `Check ${item.name} →`}</span>
+            </a>
+          </div>
+        </article>
+      ))}
+    </div>
+
+    <p class="text-[11px] leading-relaxed pt-1" style="color:var(--muted)">
+      {disclosureText}
+    </p>
+  </div>
+</section>
+
+<script is:inline>
+  (function () {
+    if (window.__partnerShowcaseInit) return;
+    window.__partnerShowcaseInit = true;
+
+    function getSid() {
+      try {
+        let s = sessionStorage.getItem('_sid');
+        if (!s || s.length < 6) {
+          s = 's' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+          sessionStorage.setItem('_sid', s);
+        }
+        return s;
+      } catch {
+        return 's' + Math.random().toString(36).slice(2, 10);
+      }
+    }
+
+    function wireAffiliateLinks() {
+      const sid = getSid();
+      document.querySelectorAll('a[data-ui-aff-link]').forEach((a) => {
+        const slug = a.getAttribute('data-ui-aff-link') || '';
+        const src = a.getAttribute('data-ui-aff-source') || 'showcase';
+        if (!slug) return;
+        a.setAttribute('href', '/api/go?p=' + encodeURIComponent(slug) + '&sid=' + encodeURIComponent(sid) + '&attr=' + encodeURIComponent(src));
+      });
+    }
+
+    wireAffiliateLinks();
+
+    // Hydrate live enabled affiliates from D1 /api/config without exposing raw outbound URLs
+    fetch('/api/config')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((cfg) => {
+        if (!cfg || !Array.isArray(cfg.affiliates) || !cfg.affiliates.length) return;
+        document.querySelectorAll('[data-partner-showcase]').forEach((sec) => sec.classList.remove('hidden'));
+        const bySlug = new Map(cfg.affiliates.map((item) => [item.slug, item]));
+        document.querySelectorAll('[data-partner-card]').forEach((card, idx) => {
+          const slug = card.getAttribute('data-partner-card') || '';
+          const live = bySlug.get(slug) || cfg.affiliates[idx];
+          if (!live) {
+            card.classList.add('hidden');
+            return;
+          }
+          card.classList.remove('hidden');
+          const nameEl = card.querySelector('[data-aff-name]');
+          const descEl = card.querySelector('[data-aff-desc]');
+          const badgeEl = card.querySelector('[data-aff-badge]');
+          const bestEl = card.querySelector('[data-aff-bestfor]');
+          const priceEl = card.querySelector('[data-aff-price]');
+          const ctaEl = card.querySelector('[data-aff-cta]');
+          const linkEl = card.querySelector('a[data-ui-aff-link]');
+          if (nameEl && live.name) nameEl.textContent = live.name;
+          if (descEl && live.desc) descEl.textContent = live.desc;
+          if (badgeEl && live.badge) badgeEl.textContent = live.badge;
+          if (bestEl && live.bestFor) bestEl.textContent = live.bestFor;
+          if (priceEl && live.priceHint) priceEl.textContent = live.priceHint;
+          if (ctaEl && (live.ctaLabel || live.name)) ctaEl.textContent = live.ctaLabel || ('Visit ' + live.name + ' →');
+          if (linkEl && live.slug) {
+            linkEl.setAttribute('data-ui-aff-link', live.slug);
+          }
+        });
+        wireAffiliateLinks();
+      })
+      .catch(() => {});
+  })();
+</script>

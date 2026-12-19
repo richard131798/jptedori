@@ -1,0 +1,23 @@
+{
+  "name": "jptedori",
+  "type": "module",
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "build:cf": "astro build && node scripts/build-cf.mjs",
+    "preview": "astro preview",
+    "deploy": "astro build && node scripts/build-cf.mjs && wrangler deploy"
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "^3.3.0",
+    "@mf/core": "workspace:*",
+    "@tailwindcss/vite": "^4.1.0",
+    "astro": "^5.7.0",
+    "tailwindcss": "^4.1.0"
+  },
+  "devDependencies": {
+    "cf": "1.0.0-rc.6",
+    "esbuild": "^0.28.2"
+  }
+}

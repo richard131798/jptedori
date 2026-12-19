@@ -1,0 +1,352 @@
+---
+import '../styles/global.css';
+import { SITE } from '../config/site';
+import NextStepStrip, { type NextStepItem } from '../components/NextStepStrip.astro';
+import SiteTelemetry from '@mf/core/telemetry/SiteTelemetry.astro';
+
+interface Props {
+  title?: string;
+  description?: string;
+  canonical?: string;
+  lang?: string;
+  hreflangLinks?: { lang: string; href: string }[];
+  noindex?: boolean;
+  ogImage?: string;
+  pageType?: string;
+  nextSteps?: NextStepItem[];
+  hideNextSteps?: boolean;
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
+}
+
+const {
+  title = '2026・2027年 手取り計算シミュレーター | Jptedori',
+  description = SITE.description,
+  canonical,
+  lang = 'ja',
+  hreflangLinks = [],
+  noindex = false,
+  ogImage = `${SITE.url}/og-cover.png`,
+  pageType,
+  nextSteps,
+  hideNextSteps = false,
+  jsonLd,
+} = Astro.props;
+
+const fullTitle = title.includes(SITE.name) || title.length > 48 ? title : `${title} | ${SITE.name}`;
+const rawDesc = String(description || SITE.description || '').replace(/\s+/g, ' ').trim();
+const safeDescription =
+  rawDesc.length > 158
+    ? rawDesc.slice(0, 157).replace(/[,;:\s、。-]+$/, '') + '…'
+    : rawDesc;
+const cleanPathname = Astro.url.pathname.replace(/\/index\.html$/i, '/').replace(/\.html$/i, '') || '/';
+const canonicalUrl = canonical || new URL(cleanPathname, SITE.url).toString();
+const googleFontsUrl = String((SITE as any).googleFontsUrl || '').trim();
+const jsonLdList = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
+---
+
+<!doctype html>
+<html lang={lang} data-page-type={pageType}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <style is:inline>
+      html.is-embed header,
+      html.is-embed footer,
+      html.is-embed .embed-hide { display: none !important; }
+      html.is-embed main { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+    </style>
+    <script is:inline>
+      (function () {
+        try {
+          var sp = new URLSearchParams(location.search);
+          if (sp.get('embed') === '1') document.documentElement.classList.add('is-embed');
+          var qTheme = sp.get('theme');
+          var saved = '';
+          try { saved = localStorage.getItem('jptedori_theme') || ''; } catch (e) {}
+          var theme = (qTheme === 'dark' || qTheme === 'light')
+            ? qTheme
+            : (saved === 'dark' || saved === 'light' ? saved : 'light');
+          document.documentElement.dataset.theme = theme;
+          if (qTheme === 'dark' || qTheme === 'light') {
+            try { localStorage.setItem('jptedori_theme', qTheme); } catch (e) {}
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <title>{fullTitle}</title>
+    <meta name="description" content={safeDescription} />
+    <link rel="canonical" href={canonicalUrl} />
+    {hreflangLinks.map((hl) => (
+      <link rel="alternate" hreflang={hl.lang} href={hl.href} />
+    ))}
+    <link rel="ai-catalog" href="/.well-known/ai-catalog.json" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    {googleFontsUrl && (
+      <>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link rel="stylesheet" href={googleFontsUrl} />
+      </>
+    )}
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="ja_JP" />
+    <meta property="og:site_name" content={SITE.name} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={safeDescription} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={safeDescription} />
+    <meta name="twitter:image" content={ogImage} />
+    {jsonLdList.map((schema) => (
+      <script type="application/ld+json" set:html={JSON.stringify(schema).replace(/</g, '\\u003c')} />
+    ))}
+    <script is:inline>
+      (function () {
+        try {
+          var REF_MAP = {
+            a: 'blog:writeas', b: 'backlink:dir', c: 'blog:github_gist', d: 'blog:devto', e: 'social:pixelfed', f: 'social:facebook', g: 'social:gumroad', h: 'blog:hashnode', i: 'video:instagram', j: 'social:lemmy', k: 'video:tiktok', l: 'social:linkedin', m: 'blog:medium', n: 'blog:buttondown', o: 'social:discord', p: 'social:pinterest', q: 'social:misskey', r: 'blog:telegraph', s: 'social:mastodon', t: 'social:tumblr', u: 'social:bluesky', v: 'video:pinterest', w: 'blog:wordpress', x: 'social:x', y: 'video:youtube', z: 'blog:ghost', tg: 'social:telegram', ss: 'blog:substack',
+            'chatgpt.com': 'seo:chatgpt', chatgpt: 'seo:chatgpt', 'perplexity.ai': 'seo:perplexity', perplexity: 'seo:perplexity',
+            'claude.ai': 'seo:claude', claude: 'seo:claude', 'gemini.google.com': 'seo:gemini', gemini: 'seo:gemini',
+            'copilot.microsoft.com': 'seo:copilot', copilot: 'seo:copilot',
+            devto: 'blog:devto', hn: 'blog:hashnode', hashnode: 'blog:hashnode', wp: 'blog:wordpress', wordpress: 'blog:wordpress', md: 'blog:medium', medium: 'blog:medium', substack: 'blog:substack', telegraph: 'blog:telegraph', gist: 'blog:github_gist', writeas: 'blog:writeas', ghost: 'blog:ghost', buttondown: 'blog:buttondown', quora: 'blog:quora', blog: 'blog:other',
+            pin: 'social:pinterest', fb: 'social:facebook', facebook: 'social:facebook', pinterest: 'social:pinterest', tb: 'social:tumblr', tumblr: 'social:tumblr', mstd: 'social:mastodon', mastodon: 'social:mastodon', bsky: 'social:bluesky', bluesky: 'social:bluesky', telegram: 'social:telegram', gm: 'social:gumroad', gumroad: 'social:gumroad', li: 'social:linkedin', linkedin: 'social:linkedin', discord: 'social:discord', lemmy: 'social:lemmy', pixelfed: 'social:pixelfed', misskey: 'social:misskey', xcom: 'social:x', twitter: 'social:x', reddit: 'social:reddit', hackernews: 'social:hackernews', social: 'social:other',
+            yt: 'video:youtube', youtube: 'video:youtube', tt: 'video:tiktok', tiktok: 'video:tiktok', ig: 'video:instagram', instagram: 'video:instagram', pinv: 'video:pinterest', video: 'video:other',
+            backlink: 'backlink:dir', producthunt: 'backlink:producthunt', ph: 'backlink:producthunt', saashub: 'backlink:saashub', alternativeto: 'backlink:alternativeto', uneed: 'backlink:uneed', gravatar: 'backlink:gravatar'
+          };
+          var isNewSession = false;
+          var sid = '';
+          try {
+            sid = sessionStorage.getItem('_sid') || '';
+            if (!sid || sid.length < 6) {
+              isNewSession = true;
+              sid = (Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2)).slice(0, 10);
+              sessionStorage.setItem('_sid', sid);
+            }
+          } catch (e) {
+            isNewSession = true;
+            sid = (Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2)).slice(0, 10);
+          }
+          window.__sid = sid;
+          var lp = location.pathname;
+          try {
+            var storedLp = sessionStorage.getItem('_lp') || '';
+            if (!storedLp) { sessionStorage.setItem('_lp', lp.slice(0, 100)); }
+            else { lp = storedLp; }
+          } catch (e) {}
+          window.__lp = lp;
+          var u = new URL(location.href);
+          var rawRefParam = (u.searchParams.get('r') || u.searchParams.get('ref') || u.searchParams.get('utm_source') || '').toLowerCase().trim();
+          var extRef = '';
+          if (document.referrer) {
+            try {
+              var ru = new URL(document.referrer);
+              var rHost = ru.hostname.toLowerCase().replace(/^www\./, '');
+              var ownH = location.hostname.toLowerCase().replace(/^www\./, '');
+              if (rHost && rHost !== ownH && rHost !== 'localhost' && rHost !== '127.0.0.1') {
+                extRef = document.referrer.slice(0, 140);
+              }
+            } catch (e) {}
+          }
+          var classifyExt = function (refUrl, landingPath) {
+            try {
+              var rh = new URL(refUrl).hostname.toLowerCase().replace(/^www\./, '');
+              if (/(google\.|bing\.com|duckduckgo\.com|yahoo\.co\.jp|yahoo\.com|yandex\.|baidu\.com|chatgpt\.com|perplexity\.ai|claude\.ai|gemini\.google\.com|copilot\.microsoft\.com|search\.brave\.com|ecosia\.org|kagi\.com)/.test(rh)) return 'seo:' + rh + '|lp:' + landingPath;
+              if (/(dev\.to|hashnode\.com|medium\.com|wordpress\.com|substack\.com|telegra\.ph|gist\.github\.com|write\.as|quora\.com|note\.com)/.test(rh)) return 'blog:' + rh + '|lp:' + landingPath;
+              if (/(youtube\.com|youtu\.be|tiktok\.com|instagram\.com)/.test(rh)) return 'video:' + rh + '|lp:' + landingPath;
+              if (/(pinterest\.|pin\.it|tumblr\.com|mastodon|bsky\.app|gumroad\.com|t\.me|telegram|twitter\.com|x\.com|t\.co|reddit\.com|redd\.it|facebook\.com|fb\.me|linkedin\.com|lnkd\.in|news\.ycombinator\.com)/.test(rh)) return 'social:' + rh + '|lp:' + landingPath;
+              return 'backlink:' + rh + '|lp:' + landingPath;
+            } catch (e) { return ''; }
+          };
+          var attr = '';
+          if (rawRefParam) {
+            var m = rawRefParam.match(/^([a-z]{1,2})(\d+)$/) || rawRefParam.match(/^([a-z0-9_.-]+?)(?:-([a-z0-9]+))?$/);
+            var baseKey = REF_MAP[rawRefParam] ? rawRefParam : (m ? m[1] : rawRefParam);
+            var postTag = !REF_MAP[rawRefParam] && m && m[2] ? ('#' + m[2]) : '';
+            var mapped = REF_MAP[baseKey] || ('social:' + baseKey.slice(0, 20));
+            attr = mapped + postTag + '|lp:' + lp;
+            try { localStorage.setItem('_ref', attr.slice(0, 195)); localStorage.setItem('_ref_exp', String(Date.now() + 14 * 86400000)); } catch (e) {}
+            try { sessionStorage.setItem('_ref', attr.slice(0, 195)); } catch (e) {}
+            u.searchParams.delete('r'); u.searchParams.delete('ref'); u.searchParams.delete('utm_source'); u.searchParams.delete('utm_medium'); u.searchParams.delete('utm_campaign');
+            history.replaceState(null, '', u.pathname + (u.search ? u.search : '') + (u.hash || ''));
+          } else {
+            try { var exp = Number(localStorage.getItem('_ref_exp') || 0); if (exp && Date.now() < exp) attr = localStorage.getItem('_ref') || ''; } catch (e) {}
+            if (!attr) { try { attr = sessionStorage.getItem('_ref') || ''; } catch (e) {} }
+            if (extRef && (!attr || isNewSession)) {
+              var nextAttr = classifyExt(extRef, lp);
+              if (nextAttr) {
+                attr = nextAttr;
+                try { localStorage.setItem('_ref', attr.slice(0, 195)); localStorage.setItem('_ref_exp', String(Date.now() + 14 * 86400000)); } catch (e) {}
+                try { sessionStorage.setItem('_ref', attr.slice(0, 195)); } catch (e) {}
+              }
+            }
+          }
+          window.__ref = attr;
+          var qaFlag = u.searchParams.get('qa');
+          if (qaFlag === '1' || qaFlag === '0') {
+            try {
+              if (qaFlag === '1') localStorage.setItem('_adm', '1');
+              else localStorage.removeItem('_adm');
+            } catch (e) {}
+            u.searchParams.delete('qa');
+            history.replaceState(null, '', u.pathname + (u.search ? u.search : '') + (u.hash || ''));
+          }
+          var isAdm = false;
+          try { isAdm = localStorage.getItem('_adm') === '1'; } catch (e) {}
+          window.__isAdm = isAdm;
+          var patchGoLink = function (ev) {
+            try {
+              var a = ev.target && ev.target.closest ? ev.target.closest('a[href^="/api/go"]') : null;
+              if (!a) return;
+              var gu = new URL(a.getAttribute('href'), location.origin);
+              if (sid && !gu.searchParams.get('sid')) gu.searchParams.set('sid', sid);
+              if (attr && !gu.searchParams.get('attr')) gu.searchParams.set('attr', attr);
+              if (isAdm) gu.searchParams.set('adm', '1');
+              a.setAttribute('href', gu.pathname + gu.search);
+            } catch (e) {}
+          };
+          ['pointerdown', 'focusin', 'auxclick', 'click'].forEach(function (t) {
+            document.addEventListener(t, patchGoLink, true);
+          });
+          if (window.fetch) {
+            var origFetch = window.fetch.bind(window);
+            window.fetch = function (input, init) {
+              try {
+                var urlStr = typeof input === 'string' ? input : (input && input.url) || '';
+                if (urlStr.indexOf('/api/track') !== -1) {
+                  if (isAdm) {
+                    return Promise.resolve(new Response('{"ok":true,"skipped":"admin"}', { status: 200, headers: { 'Content-Type': 'application/json' } }));
+                  }
+                  if (init && typeof init.body === 'string') {
+                    var obj = JSON.parse(init.body);
+                    var changed = false;
+                    var fallbackRef = attr || (lp ? ('direct|lp:' + lp) : '');
+                    if (!obj.referrer && fallbackRef) { obj.referrer = fallbackRef; changed = true; }
+                    if (!obj.sid && sid) { obj.sid = sid; changed = true; }
+                    if (changed) init = Object.assign({}, init, { body: JSON.stringify(obj) });
+                  }
+                } else if ((urlStr.indexOf('/api/unlock') !== -1 || urlStr.indexOf('/api/submit') !== -1) && init && typeof init.body === 'string') {
+                  var uObj = JSON.parse(init.body);
+                  var uChanged = false;
+                  if (!uObj.referrer && attr) { uObj.referrer = attr; uChanged = true; }
+                  if (!uObj.sid && sid) { uObj.sid = sid; uChanged = true; }
+                  if (uChanged) init = Object.assign({}, init, { body: JSON.stringify(uObj) });
+                }
+              } catch (e) {}
+              return origFetch(input, init);
+            };
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="min-h-screen flex flex-col antialiased" style="background:var(--bg);color:var(--ink)">
+    <!-- 44px Apple Frosted Translucent Navigation Bar -->
+    <header class="apple-nav sticky top-0 z-50 h-[44px] w-full">
+      <div class="mx-auto flex h-full max-w-[1024px] items-center justify-between gap-3 px-4 sm:px-6">
+        <a href="/" class="flex items-center gap-2 text-[14px] font-semibold tracking-tight shrink-0" style="color:var(--ink)">
+          <span class="inline-flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold text-white" style="background:#0071e3">¥</span>
+          <span>Jptedori</span>
+        </a>
+
+        <nav aria-label="メインナビゲーション" class="hidden md:flex items-center gap-7 text-[12px] font-normal tracking-[-0.01em]" style="color:var(--muted)">
+          <a href="/#calculator" class="transition hover:opacity-75" style="color:var(--ink)">手取り計算</a>
+          <a href="/salary/" class="transition hover:opacity-75" style="color:var(--ink)">年収別一覧</a>
+          <a href="/guides/" class="transition hover:opacity-75" style="color:var(--ink)">ガイド</a>
+          <a href="/about/" class="transition hover:opacity-75" style="color:var(--ink)">計算根拠</a>
+        </nav>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button
+            id="theme-toggle-btn"
+            type="button"
+            aria-label="ライト・ダークモード切替"
+            class="spring-press inline-flex h-7 w-7 items-center justify-center rounded-full text-[13px] cursor-pointer"
+            style="background:var(--surface);color:var(--ink);border:1px solid var(--border)"
+          >
+            <span id="theme-toggle-icon" aria-hidden="true">☾</span>
+          </button>
+          <a
+            href="/#calculator"
+            class="apple-pill-btn inline-flex items-center px-3 py-1 text-[12px] font-normal whitespace-nowrap"
+          >
+            手取りを計算
+          </a>
+          <details class="relative md:hidden">
+            <summary
+              aria-label="メニューを開く"
+              class="list-none cursor-pointer inline-flex h-7 w-7 items-center justify-center rounded-full text-[13px] select-none"
+              style="background:var(--surface);color:var(--ink);border:1px solid var(--border)"
+            >
+              ☰
+            </summary>
+            <div
+              class="absolute right-0 mt-2 w-44 rounded-2xl p-2 shadow-xl z-50 flex flex-col gap-0.5 text-[13px]"
+              style="background:var(--surface-elevated);border:1px solid var(--border)"
+            >
+              <a href="/#calculator" class="rounded-xl px-3 py-2 font-semibold" style="color:var(--accent-link)">手取り計算</a>
+              <a href="/salary/" class="rounded-xl px-3 py-2" style="color:var(--ink)">年収別一覧（20段階）</a>
+              <a href="/guides/" class="rounded-xl px-3 py-2" style="color:var(--ink)">税制・社保ガイド</a>
+              <a href="/about/" class="rounded-xl px-3 py-2" style="color:var(--muted)">計算根拠・出典</a>
+            </div>
+          </details>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 w-full">
+      <slot />
+    </main>
+
+    <NextStepStrip items={nextSteps} hide={hideNextSteps || pageType === '404'} />
+
+    <!-- Authentic Apple Minimalist Footer -->
+    <footer class="w-full py-10 text-[12px]" style="background:var(--surface);border-top:1px solid var(--border);color:var(--muted)">
+      <div class="mx-auto max-w-[1024px] px-4 sm:px-6 space-y-5">
+        <p class="leading-relaxed pb-4" style="border-bottom:1px solid var(--border)">
+          本ツールの試算結果は2026年税制改正（給与所得控除65万円・基礎控除特例）・協会けんぽ令和8年度料率・厚生労働省公表資料に基づく概算値です。最終的な税額・保険料は勤務先の年末調整、健康保険組合の料率、自治体の住民税通知書をご確認ください。当サイトには一部アフィリエイト広告（PR）が含まれます。
+        </p>
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <a href="/#calculator" class="hover:underline" style="color:var(--ink)">手取り計算</a>
+            <a href="/salary/" class="hover:underline" style="color:var(--ink)">年収別早見表</a>
+            <a href="/guides/" class="hover:underline" style="color:var(--ink)">ガイド一覧</a>
+            <a href="/about/" class="hover:underline">計算根拠・運営情報</a>
+            <a href="/privacy/" class="hover:underline">プライバシーポリシー</a>
+            <a href="/terms/" class="hover:underline">利用規約</a>
+            <a href="/refund/" class="hover:underline">広告・免責事項</a>
+          </div>
+          <div class="text-[12px]" style="color:var(--muted)">
+            © {SITE.year} {SITE.name} · ブラウザ完結・登録不要
+          </div>
+        </div>
+      </div>
+    </footer>
+
+    <script is:inline>
+      (function () {
+        var btn = document.getElementById('theme-toggle-btn');
+        var icon = document.getElementById('theme-toggle-icon');
+        function syncIcon() {
+          var isDark = document.documentElement.dataset.theme === 'dark';
+          if (icon) icon.textContent = isDark ? '☀︎' : '☾';
+          if (btn) btn.setAttribute('aria-pressed', String(isDark));
+        }
+        syncIcon();
+        if (btn) {
+          btn.addEventListener('click', function () {
+            var next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+            document.documentElement.dataset.theme = next;
+            try { localStorage.setItem('jptedori_theme', next); } catch (e) {}
+            syncIcon();
+          });
+        }
+      })();
+    </script>
+    <SiteTelemetry site={SITE} />
+  </body>
+</html>

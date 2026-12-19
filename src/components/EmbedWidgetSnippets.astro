@@ -1,0 +1,54 @@
+---
+import { SITE } from '../config/site';
+
+interface Props {
+  embedPath?: string;
+  height?: number;
+  label?: string;
+}
+
+const {
+  embedPath = SITE.primaryCtaHref || '/',
+  height = 560,
+  label = `Embed this free ${SITE.name} widget on your blog or store`,
+} = Astro.props;
+
+const cleanPath = embedPath.startsWith('/') ? embedPath : `/${embedPath}`;
+const embedUrlObj = new URL(cleanPath, SITE.url);
+embedUrlObj.searchParams.set('embed', '1');
+const iframeSrc = embedUrlObj.toString();
+const snippet = `<iframe src="${iframeSrc}" width="100%" height="${height}" style="border:1px solid #e2e8f0;border-radius:12px;" loading="lazy" title="${SITE.name}"></iframe>\n<p style="font-size:12px;margin-top:6px;">Powered by <a href="${SITE.url}/?r=emb1" target="_blank" rel="noopener">${SITE.name}</a></p>`;
+---
+
+<details class="no-print ui-card p-4 text-xs">
+  <summary class="cursor-pointer font-bold flex items-center justify-between gap-2 select-none" style="color:var(--ink)">
+    <span>&lt;/&gt; {label}</span>
+    <span class="font-mono text-[10px] uppercase tracking-wider" style="color:var(--accent)">Free Iframe Widget</span>
+  </summary>
+  <div class="mt-3 space-y-2.5">
+    <p style="color:var(--muted)">
+      Paste this snippet into WordPress, Shopify, Webflow, or Notion to embed the live interactive tool with zero watermarks:
+    </p>
+    <pre class="overflow-x-auto p-3 font-mono text-[11px] leading-relaxed border" style="background:var(--surface-alt);border-color:var(--border);border-radius:var(--radius);color:var(--ink)">{snippet}</pre>
+    <button
+      type="button"
+      data-ui-copy-embed={snippet}
+      class="ui-btn-primary px-3.5 py-1.5 text-xs font-bold cursor-pointer"
+    >
+      Copy Embed Code
+    </button>
+  </div>
+</details>
+
+<script is:inline>
+  document.querySelectorAll('[data-ui-copy-embed]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const code = btn.getAttribute('data-ui-copy-embed') || '';
+      navigator.clipboard?.writeText(code).then(() => {
+        const orig = btn.textContent;
+        btn.textContent = '✓ Copied Embed HTML';
+        setTimeout(() => { btn.textContent = orig; }, 2200);
+      }).catch(() => {});
+    });
+  });
+</script>

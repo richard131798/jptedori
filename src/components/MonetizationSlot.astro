@@ -1,0 +1,72 @@
+---
+import { SITE, type MonetizationModel } from '../config/site';
+import KitConversionCard from './KitConversionCard.astro';
+import AffiliateShowcase from './AffiliateShowcase.astro';
+import LeadQuoteCard from './LeadQuoteCard.astro';
+import ShareResultCard from './ShareResultCard.astro';
+import EmbedWidgetSnippets from './EmbedWidgetSnippets.astro';
+
+interface Props {
+  mode?: MonetizationModel;
+  sourceTag?: string;
+  hideDuplicateAffiliate?: boolean;
+  selectorMetric?: string;
+  selectorHeadline?: string;
+}
+
+const {
+  mode = SITE.monetization,
+  sourceTag = 'home_slot',
+  hideDuplicateAffiliate = false,
+  selectorMetric = '',
+  selectorHeadline = '',
+} = Astro.props;
+---
+
+{mode === 'paid' && (
+  <KitConversionCard sourceTag={sourceTag} />
+)}
+
+{mode === 'affiliate' && !hideDuplicateAffiliate && (
+  <AffiliateShowcase sourceTag={sourceTag} />
+)}
+
+{mode === 'affiliate' && hideDuplicateAffiliate && (
+  <div class="no-print grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+    <div class="ui-card p-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="space-y-0.5">
+        <div class="font-mono text-[10px] font-bold uppercase tracking-wider" style="color:var(--accent)">Share Your Match</div>
+        <p class="text-xs" style="color:var(--muted)">Export a clean 1080×1080 comparison snapshot for your team or notes.</p>
+      </div>
+      <ShareResultCard selectorMetric={selectorMetric} selectorHeadline={selectorHeadline} />
+    </div>
+    <EmbedWidgetSnippets />
+  </div>
+)}
+
+{mode === 'leadgen' && (
+  <LeadQuoteCard sourceTag={sourceTag} />
+)}
+
+{mode === 'ads' && (
+  <section class="no-print space-y-4">
+    <!-- Edge Ad Engine injection target (zero paywall, high engagement & RPM) -->
+    <div data-ad-slot={sourceTag} class="min-h-[1px]"></div>
+    <div class="ui-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="space-y-1">
+        <div class="font-mono text-[10px] font-bold uppercase tracking-wider" style="color:var(--accent)">100% Free Forever · Zero Paywall</div>
+        <h2 class="text-base font-extrabold" style="color:var(--ink)">Save or Share Your {SITE.name} Output</h2>
+        <p class="text-xs" style="color:var(--muted)">Download a crisp 1080×1080 result card or embed this live widget on your own website.</p>
+      </div>
+      <ShareResultCard selectorMetric={selectorMetric} selectorHeadline={selectorHeadline} />
+    </div>
+    <EmbedWidgetSnippets />
+  </section>
+)}
+
+{mode === 'hybrid' && (
+  <div class="space-y-5">
+    {!hideDuplicateAffiliate && <AffiliateShowcase compact={true} sourceTag={`${sourceTag}_aff`} />}
+    <KitConversionCard sourceTag={`${sourceTag}_kit`} />
+  </div>
+)}

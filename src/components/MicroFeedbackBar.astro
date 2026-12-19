@@ -1,0 +1,81 @@
+---
+import { SITE } from '../config/site';
+
+interface Props {
+  label?: string;
+}
+
+const { label = `${SITE.name} reference data` } = Astro.props;
+const chips = SITE.feedbackChips || ['Data needs update', 'Missing option', 'Layout issue', 'Broken link'];
+---
+
+<div id="fb-bar" class="no-print mt-4 w-full rounded-xl border border-slate-200 bg-white px-4 py-3.5 text-xs text-slate-600">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <span class="font-semibold text-slate-900">Was this {label} accurate?</span>
+    <div id="fb-actions" class="flex items-center gap-2">
+      <button type="button" data-fb-vote="up" class="cursor-pointer rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 font-semibold text-slate-900 hover:border-emerald-700 hover:text-emerald-800 transition">Yes, Accurate</button>
+      <button type="button" data-fb-vote="down" class="cursor-pointer rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-semibold text-slate-600 hover:border-sky-700 hover:text-sky-800 transition">Report Issue</button>
+    </div>
+  </div>
+  <div id="fb-panel" class="hidden mt-3 pt-3 border-t border-slate-100 space-y-2.5">
+    <div class="flex flex-wrap gap-1.5">
+      {chips.map((c) => (
+        <button type="button" data-fb-chip={c} class="cursor-pointer rounded-md border border-slate-300 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-800 hover:border-sky-700 transition">
+          {c}
+        </button>
+      ))}
+    </div>
+    <div class="flex items-center gap-2">
+      <input id="fb-note" type="text" maxlength="90" placeholder="Optional note (max 90 chars, no URLs)..." class="flex-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs text-slate-900" />
+      <button id="fb-send" type="button" class="cursor-pointer rounded-lg bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-800">Send</button>
+    </div>
+  </div>
+  <p id="fb-thanks" class="hidden mt-1.5 text-xs font-semibold text-emerald-800"></p>
+</div>
+
+<script is:inline>
+  (function () {
+    var root = document.getElementById('fb-bar');
+    if (!root) return;
+    var key = 'fb_' + location.pathname;
+    var alreadySent = false;
+    try { alreadySent = sessionStorage.getItem(key) === '1'; } catch (e) {}
+    if (alreadySent) {
+      document.getElementById('fb-actions')?.classList.add('hidden');
+      var t0 = document.getElementById('fb-thanks');
+      if (t0) { t0.textContent = 'Thank you — feedback recorded.'; t0.classList.remove('hidden'); }
+      return;
+    }
+    var pickedChip = '';
+    function submitFb(payload) {
+      try { sessionStorage.setItem(key, '1'); } catch (e) {}
+      fetch('/api/track', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: 'feedback', path: location.pathname, meta: payload.slice(0, 120) }),
+        keepalive: true,
+      }).catch(function () {});
+      document.getElementById('fb-actions')?.classList.add('hidden');
+      document.getElementById('fb-panel')?.classList.add('hidden');
+      var t = document.getElementById('fb-thanks');
+      if (t) { t.textContent = 'Thank you — we review every report to keep data accurate.'; t.classList.remove('hidden'); }
+    }
+    root.querySelectorAll('[data-fb-vote]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        if (b.getAttribute('data-fb-vote') === 'up') submitFb('up:accurate');
+        else document.getElementById('fb-panel')?.classList.remove('hidden');
+      });
+    });
+    root.querySelectorAll('[data-fb-chip]').forEach(function (c) {
+      c.addEventListener('click', function () {
+        pickedChip = c.getAttribute('data-fb-chip') || '';
+        root.querySelectorAll('[data-fb-chip]').forEach(function (x) { x.classList.remove('bg-slate-900', 'text-white'); });
+        c.classList.add('bg-slate-900', 'text-white');
+      });
+    });
+    document.getElementById('fb-send')?.addEventListener('click', function () {
+      var note = ((document.getElementById('fb-note') || {}).value || '').replace(/https?:\/\/\S+|www\.\S+/gi, '').trim().slice(0, 90);
+      submitFb('report:' + (pickedChip || 'other') + (note ? ' | ' + note : ''));
+    });
+  })();
+</script>

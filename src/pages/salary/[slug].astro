@@ -1,0 +1,401 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SITE } from '../../config/site';
+import { calculateTedori, formatMan, formatYen, PREFECTURES, SALARY_TIERS, type PrefectureKey, type SalaryTierMeta } from '../../data/tedori';
+
+export function getStaticPaths() {
+  return SALARY_TIERS.map((tier, index) => ({
+    params: { slug: tier.slug },
+    props: {
+      tier,
+      prevTier: index > 0 ? SALARY_TIERS[index - 1] : null,
+      nextTier: index < SALARY_TIERS.length - 1 ? SALARY_TIERS[index + 1] : null,
+    },
+  }));
+}
+
+interface Props {
+  tier: SalaryTierMeta;
+  prevTier: SalaryTierMeta | null;
+  nextTier: SalaryTierMeta | null;
+}
+
+const { tier, prevTier, nextTier } = Astro.props;
+
+const base = calculateTedori({ grossMan: tier.grossMan, ageGroup: 'u40', dependents: 'none', bonusMonths: 2, prefecture: 'tokyo' });
+const noBonus = calculateTedori({ grossMan: tier.grossMan, ageGroup: 'u40', dependents: 'none', bonusMonths: 0, prefecture: 'tokyo' });
+const bonus4 = calculateTedori({ grossMan: tier.grossMan, ageGroup: 'u40', dependents: 'none', bonusMonths: 4, prefecture: 'tokyo' });
+const age40 = calculateTedori({ grossMan: tier.grossMan, ageGroup: '40to64', dependents: 'none', bonusMonths: 2, prefecture: 'tokyo' });
+const spouse = calculateTedori({ grossMan: tier.grossMan, ageGroup: 'u40', dependents: 'spouse', bonusMonths: 2, prefecture: 'tokyo' });
+const dep2 = calculateTedori({ grossMan: tier.grossMan, ageGroup: 'u40', dependents: 'two', bonusMonths: 2, prefecture: 'tokyo' });
+
+const prefRows = (['tokyo', 'aichi', 'osaka', 'fukuoka'] as PrefectureKey[]).map((key) => ({
+  spec: PREFECTURES[key],
+  res: calculateTedori({ grossMan: tier.grossMan, ageGroup: 'u40', dependents: 'none', bonusMonths: 2, prefecture: key }),
+}));
+
+const pageTitle = `${tier.label}の手取りはいくら？2026年内訳・月額 | Jptedori`;
+const pageDesc = `${tier.label}の手取りは年間約${formatMan(base.annualNet)}（手取り率${base.takeHomeRate.toFixed(1)}%）。所得税・住民税・社会保険料・40歳以上介護保険・ふるさと納税上限(${formatYen(base.furusatoLimit)})を2026年基準で詳しく解説。`;
+
+const articleLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Article',
+  headline: `${tier.label}の手取りは年間約${formatMan(base.annualNet)}（2026年最新）`,
+  description: pageDesc,
+  inLanguage: 'ja',
+  datePublished: '2026-04-01',
+  dateModified: '2026-04-01',
+  author: { '@type': 'Organization', name: SITE.name, url: SITE.url },
+  publisher: { '@type': 'Organization', name: SITE.name, url: SITE.url },
+  mainEntityOfPage: `${SITE.url}/salary/${tier.slug}/`,
+};
+
+const breadcrumbLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'ホーム', item: `${SITE.url}/` },
+    { '@type': 'ListItem', position: 2, name: '年収別手取り一覧', item: `${SITE.url}/salary/` },
+    { '@type': 'ListItem', position: 3, name: `${tier.label}の手取り`, item: `${SITE.url}/salary/${tier.slug}/` },
+  ],
+};
+
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: tier.faq.map((f) => ({
+    '@type': 'Question',
+    name: f.q,
+    acceptedAnswer: { '@type': 'Answer', text: f.a },
+  })),
+};
+
+const topPartners = SITE.defaultAffiliates.slice(0, 3);
+---
+
+<BaseLayout
+  title={pageTitle}
+  description={pageDesc}
+  jsonLd={[articleLd, breadcrumbLd, faqLd]}
+  nextSteps={[
+    {
+      href: `/?income=${tier.grossMan}#calculator`,
+      label: '条件をカスタマイズ',
+      title: `${tier.label}で都道府県・扶養を変えて再計算`,
+      desc: '大阪・愛知・福岡の料率や賞与月数を変えてPNG明細カードを保存できます。',
+    },
+    ...(nextTier
+      ? [
+          {
+            href: `/salary/${nextTier.slug}/`,
+            label: '次の年収レンジ',
+            title: `${nextTier.label}の手取り・内訳を見る`,
+            desc: `昇給・転職で${nextTier.label}に上がった場合の手取り増加幅を比較。`,
+          },
+        ]
+      : []),
+    {
+      href: '/guides/furusato-nozei-limit/',
+      label: '節税ガイド',
+      title: 'ふるさと納税 控除上限の計算式と注意点',
+      desc: `上限目安${formatYen(base.furusatoLimit)}を無駄なく使い切る実務ポイント。`,
+    },
+  ]}
+>
+  <!-- Hero Summary Band -->
+  <section class="w-full py-12 sm:py-16 px-4 sm:px-6" style="background:var(--bg);color:var(--ink)">
+    <div class="mx-auto max-w-[980px] space-y-8">
+      <nav aria-label="パンくずリスト" class="text-[12px]" style="color:var(--muted)">
+        <a href="/" class="apple-link">ホーム</a>
+        <span class="mx-1.5">/</span>
+        <a href="/salary/" class="apple-link">年収別手取り一覧</a>
+        <span class="mx-1.5">/</span>
+        <span>{tier.label}</span>
+      </nav>
+
+      <div class="space-y-3">
+        <p class="text-[13px] font-semibold" style="color:var(--accent-link)">2026・2027年 税制改正対応</p>
+        <h1 class="text-3xl sm:text-[46px] font-semibold leading-tight tracking-tight" style="color:var(--ink)">
+          {tier.label}の手取りは年間約{formatMan(base.annualNet)}
+        </h1>
+        <p class="text-[16px] leading-relaxed" style="color:var(--muted)">
+          {tier.uniqueIntro}
+        </p>
+      </div>
+
+      <!-- 4 Key KPI Bento Tiles -->
+      <div class="apple-bento p-5 sm:p-8 space-y-6">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <div class="apple-card p-4">
+            <div class="text-[12px]" style="color:var(--muted)">年間手取り（40歳未満・独身）</div>
+            <div class="mt-1 text-[26px] font-semibold tabular-nums" style="color:var(--ink)">{formatMan(base.annualNet)}</div>
+            <div class="text-[12px] tabular-nums" style="color:var(--muted)">{formatYen(base.annualNet)}</div>
+          </div>
+          <div class="apple-card p-4">
+            <div class="text-[12px]" style="color:var(--muted)">月額手取り（賞与なし12分割）</div>
+            <div class="mt-1 text-[26px] font-semibold tabular-nums" style="color:var(--ink)">{formatMan(noBonus.monthlyNetAvg)}</div>
+            <div class="text-[12px] tabular-nums" style="color:var(--muted)">賞与2ヶ月時 毎月{formatMan(base.monthlyNetRegular)}</div>
+          </div>
+          <div class="apple-card p-4">
+            <div class="text-[12px]" style="color:var(--muted)">手取り率</div>
+            <div class="mt-1 text-[26px] font-semibold tabular-nums" style="color:var(--accent-link)">{base.takeHomeRate.toFixed(1)}%</div>
+            <div class="text-[12px] tabular-nums" style="color:var(--muted)">控除合計 {formatMan(base.totalDeduction)}</div>
+          </div>
+          <div class="apple-card p-4">
+            <div class="text-[12px]" style="color:var(--muted)">ふるさと納税 上限目安</div>
+            <div class="mt-1 text-[26px] font-semibold tabular-nums" style="color:var(--ink)">{formatYen(base.furusatoLimit)}</div>
+            <div class="text-[12px]" style="color:var(--muted)">独身・40歳未満基準</div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <p class="text-[13px]" style="color:var(--muted)">
+            都道府県（大阪・愛知・福岡）や細かい扶養条件を変えて試算したい場合：
+          </p>
+          <a
+            href={`/?income=${tier.grossMan}#calculator`}
+            class="apple-pill-btn px-5 py-2.5 text-[13px] font-semibold whitespace-nowrap"
+          >
+            {tier.label}をシミュレーターで調整 →
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Detailed Breakdown + Scenario Comparison Band -->
+  <section class="w-full py-12 sm:py-16 px-4 sm:px-6" style="background:var(--band-gray-bg);color:var(--ink)">
+    <div class="mx-auto max-w-[980px] space-y-10">
+      <div class="space-y-4">
+        <h2 class="text-2xl sm:text-[32px] font-semibold tracking-tight" style="color:var(--ink)">
+          {tier.label}から引かれる税金・社会保険料の内訳
+        </h2>
+        <p class="text-[15px] leading-relaxed" style="color:var(--muted)">
+          {tier.taxBracketNote}
+        </p>
+
+        <div class="overflow-x-auto apple-card">
+          <table class="w-full text-left border-collapse text-[14px] tabular-nums">
+            <thead>
+              <tr style="border-bottom:1px solid var(--border);background:var(--surface);color:var(--muted)">
+                <th class="py-3 px-4 font-semibold">項目</th>
+                <th class="py-3 px-4 font-semibold">年額（40歳未満・独身）</th>
+                <th class="py-3 px-4 font-semibold">月額換算（÷12）</th>
+                <th class="py-3 px-4 font-semibold hidden sm:table-cell">計算の根拠（2026年東京）</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr style="border-bottom:1px solid var(--border)">
+                <td class="py-3 px-4 font-semibold">所得税（復興特別所得税含む）</td>
+                <td class="py-3 px-4">{formatYen(base.incomeTax)}</td>
+                <td class="py-3 px-4">{formatYen(base.incomeTax / 12)}</td>
+                <td class="py-3 px-4 hidden sm:table-cell" style="color:var(--muted)">所得税率区分 {base.marginalIncomeTaxRatePct}% × 1.021（復興税 2.1%）</td>
+              </tr>
+              <tr style="border-bottom:1px solid var(--border)">
+                <td class="py-3 px-4 font-semibold">住民税</td>
+                <td class="py-3 px-4">{formatYen(base.residentTax)}</td>
+                <td class="py-3 px-4">{formatYen(base.residentTax / 12)}</td>
+                <td class="py-3 px-4 hidden sm:table-cell" style="color:var(--muted)">所得割 10% ＋ 均等割 5,000円</td>
+              </tr>
+              <tr style="border-bottom:1px solid var(--border)">
+                <td class="py-3 px-4 font-semibold">健康保険料</td>
+                <td class="py-3 px-4">{formatYen(base.healthIns)}</td>
+                <td class="py-3 px-4">{formatYen(base.healthIns / 12)}</td>
+                <td class="py-3 px-4 hidden sm:table-cell" style="color:var(--muted)">協会けんぽ東京 本人負担 4.955%</td>
+              </tr>
+              <tr style="border-bottom:1px solid var(--border)">
+                <td class="py-3 px-4 font-semibold">厚生年金保険料</td>
+                <td class="py-3 px-4">{formatYen(base.pension)}</td>
+                <td class="py-3 px-4">{formatYen(base.pension / 12)}</td>
+                <td class="py-3 px-4 hidden sm:table-cell" style="color:var(--muted)">全国一律 本人負担 9.15%（上限あり）</td>
+              </tr>
+              <tr style="border-bottom:1px solid var(--border)">
+                <td class="py-3 px-4 font-semibold">雇用保険料</td>
+                <td class="py-3 px-4">{formatYen(base.employmentIns)}</td>
+                <td class="py-3 px-4">{formatYen(base.employmentIns / 12)}</td>
+                <td class="py-3 px-4 hidden sm:table-cell" style="color:var(--muted)">一般の事業 労働者負担 0.55%</td>
+              </tr>
+              <tr style="background:var(--surface)">
+                <td class="py-3.5 px-4 font-semibold">差引 年間手取り額</td>
+                <td class="py-3.5 px-4 font-semibold" style="color:var(--accent-link)">{formatYen(base.annualNet)}</td>
+                <td class="py-3.5 px-4 font-semibold" style="color:var(--accent-link)">{formatYen(base.monthlyNetAvg)}</td>
+                <td class="py-3.5 px-4 font-semibold hidden sm:table-cell" style="color:var(--accent-link)">手取り率 {base.takeHomeRate.toFixed(1)}%</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Condition Matrix -->
+      <div class="space-y-4">
+        <h2 class="text-2xl sm:text-[28px] font-semibold tracking-tight" style="color:var(--ink)">
+          条件別比較（年齢・扶養・賞与月数・都道府県）
+        </h2>
+        <div class="overflow-x-auto apple-card">
+          <table class="w-full text-left border-collapse text-[14px] tabular-nums">
+            <thead>
+              <tr style="border-bottom:1px solid var(--border);background:var(--surface);color:var(--muted)">
+                <th class="py-3 px-4 font-semibold">条件パターン</th>
+                <th class="py-3 px-4 font-semibold">年間手取り</th>
+                <th class="py-3 px-4 font-semibold">毎月手取り</th>
+                <th class="py-3 px-4 font-semibold">賞与手取り（1回）</th>
+                <th class="py-3 px-4 font-semibold">ふるさと納税上限</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr style="border-bottom:1px solid var(--border)">
+                <td class="py-3 px-4 font-semibold">40歳未満・独身・賞与2ヶ月（東京）</td>
+                <td class="py-3 px-4 font-semibold">{formatMan(base.annualNet)}</td>
+                <td class="py-3 px-4">{formatMan(base.monthlyNetRegular)}</td>
+                <td class="py-3 px-4">{formatMan(base.bonusNetEach)}</td>
+                <td class="py-3 px-4">{formatYen(base.furusatoLimit)}</td>
+              </tr>
+              <tr style="border-bottom:1px solid var(--border)">
+                <td class="py-3 px-4 font-semibold">40歳未満・独身・賞与なし（12分割）</td>
+                <td class="py-3 px-4 font-semibold">{formatMan(noBonus.annualNet)}</td>
+                <td class="py-3 px-4">{formatMan(noBonus.monthlyNetAvg)}</td>
+                <td class="py-3 px-4">—</td>
+                <td class="py-3 px-4">{formatYen(noBonus.furusatoLimit)}</td>
+              </tr>
+              <tr style="border-bottom:1px solid var(--border)">
+                <td class="py-3 px-4 font-semibold">40歳未満・独身・賞与4ヶ月</td>
+                <td class="py-3 px-4 font-semibold">{formatMan(bonus4.annualNet)}</td>
+                <td class="py-3 px-4">{formatMan(bonus4.monthlyNetRegular)}</td>
+                <td class="py-3 px-4">{formatMan(bonus4.bonusNetEach)}</td>
+                <td class="py-3 px-4">{formatYen(bonus4.furusatoLimit)}</td>
+              </tr>
+              <tr style="border-bottom:1px solid var(--border)">
+                <td class="py-3 px-4 font-semibold">40〜64歳（介護保険 0.795% あり）・独身</td>
+                <td class="py-3 px-4 font-semibold">{formatMan(age40.annualNet)}</td>
+                <td class="py-3 px-4">{formatMan(age40.monthlyNetRegular)}</td>
+                <td class="py-3 px-4">{formatMan(age40.bonusNetEach)}</td>
+                <td class="py-3 px-4">{formatYen(age40.furusatoLimit)}</td>
+              </tr>
+              <tr style="border-bottom:1px solid var(--border)">
+                <td class="py-3 px-4 font-semibold">40歳未満・配偶者控除あり</td>
+                <td class="py-3 px-4 font-semibold">{formatMan(spouse.annualNet)}</td>
+                <td class="py-3 px-4">{formatMan(spouse.monthlyNetRegular)}</td>
+                <td class="py-3 px-4">{formatMan(spouse.bonusNetEach)}</td>
+                <td class="py-3 px-4">{formatYen(spouse.furusatoLimit)}</td>
+              </tr>
+              <tr>
+                <td class="py-3 px-4 font-semibold">40歳未満・扶養2名（配偶者＋扶養1）</td>
+                <td class="py-3 px-4 font-semibold">{formatMan(dep2.annualNet)}</td>
+                <td class="py-3 px-4">{formatMan(dep2.monthlyNetRegular)}</td>
+                <td class="py-3 px-4">{formatMan(dep2.bonusNetEach)}</td>
+                <td class="py-3 px-4">{formatYen(dep2.furusatoLimit)}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- 4-Prefecture Comparison -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+          {prefRows.map(({ spec, res }) => (
+            <div class="apple-card p-4">
+              <div class="text-[12px] font-semibold" style="color:var(--muted)">{spec.shortLabel}（{spec.healthTotalRatePct}%）</div>
+              <div class="mt-1 text-[18px] font-semibold tabular-nums" style="color:var(--ink)">{formatMan(res.annualNet)}</div>
+              <div class="text-[11px] tabular-nums" style="color:var(--muted)">健保 {formatYen(res.healthIns)}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <!-- Practical Advice + Formula + Who Should Skip -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="apple-card p-6 space-y-3">
+          <h3 class="text-[18px] font-semibold" style="color:var(--ink)">家計・資産形成とふるさと納税の要点</h3>
+          <ul class="space-y-2 text-[14px] leading-relaxed list-disc pl-5" style="color:var(--muted)">
+            <li>{tier.lifeBudgetTip}</li>
+            <li>{tier.furusatoNote}</li>
+            <li>給与所得控除額は {formatYen(base.employmentDeduction)}、所得税の課税所得は {formatYen(base.taxableIncomeIT)} です。</li>
+          </ul>
+          <pre class="overflow-x-auto rounded-xl p-3 text-[11px] font-mono" style="background:var(--surface);color:var(--ink)"><code>{tier.grossMan}万円 - 社保{formatMan(base.totalSocial)} - 税{formatMan(base.totalTax)} = 手取り{formatMan(base.annualNet)} ({base.takeHomeRate.toFixed(1)}%)</code></pre>
+        </div>
+        <div class="apple-card p-6 space-y-2.5">
+          <h3 class="text-[18px] font-semibold" style="color:var(--ink)">この試算をそのまま使わない方がいいケース</h3>
+          <p class="text-[14px] leading-relaxed" style="color:var(--muted)">{tier.whoShouldSkip}</p>
+          <p class="text-[12px] pt-1" style="color:var(--muted)">
+            出典：<a href="https://www.nta.go.jp/" target="_blank" rel="noopener noreferrer" class="apple-link">国税庁（nta.go.jp）</a> /
+            <a href="https://www.mhlw.go.jp/" target="_blank" rel="noopener noreferrer" class="apple-link">厚生労働省（mhlw.go.jp）</a> /
+            <a href="https://www.kyoukaikenpo.or.jp/" target="_blank" rel="noopener noreferrer" class="apple-link">協会けんぽ（kyoukaikenpo.or.jp）</a>
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ + Contextual Partner Strip + Prev/Next -->
+  <section class="w-full py-12 sm:py-16 px-4 sm:px-6" style="background:var(--bg);color:var(--ink)">
+    <div class="mx-auto max-w-[980px] space-y-12">
+      <div class="space-y-4">
+        <h2 class="text-2xl font-semibold" style="color:var(--ink)">{tier.label}の手取りに関するよくある質問</h2>
+        <div class="divide-y" style="border-top:1px solid var(--border);border-bottom:1px solid var(--border);border-color:var(--border)">
+          {tier.faq.map((item) => (
+            <details class="group py-4" open>
+              <summary class="flex cursor-pointer list-none items-center justify-between gap-4 text-[16px] font-semibold" style="color:var(--ink)">
+                <span>{item.q}</span>
+                <span class="text-[18px]" style="color:var(--muted)">+</span>
+              </summary>
+              <p class="mt-2.5 text-[14px] leading-relaxed" style="color:var(--muted)">{item.a}</p>
+            </details>
+          ))}
+        </div>
+      </div>
+
+      <!-- Contextual Partner Strip -->
+      <div class="space-y-3">
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
+          <h3 class="text-[17px] font-semibold" style="color:var(--ink)">{tier.label}レンジで検討したい関連サービス（PR）</h3>
+          <span class="text-[11px]" style="color:var(--muted)">アフィリエイト広告を含みます</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          {topPartners.map((aff) => (
+            <a
+              href={`/api/go?to=${aff.slug}&pos=salary_${tier.slug}`}
+              rel="sponsored nofollow noopener"
+              target="_blank"
+              class="apple-card flex flex-col justify-between p-4 transition hover:opacity-90"
+            >
+              <div>
+                <span class="text-[11px] font-semibold" style="color:var(--accent-link)">{aff.badge}</span>
+                <div class="mt-1 text-[15px] font-semibold" style="color:var(--ink)">{aff.name}</div>
+                <p class="mt-1 text-[12px] leading-relaxed" style="color:var(--muted)">{aff.desc}</p>
+              </div>
+              <div class="mt-3 text-[12px] font-semibold" style="color:var(--accent-link)">{aff.ctaLabel}</div>
+            </a>
+          ))}
+        </div>
+      </div>
+
+      <!-- Collapsed English Summary for Foreign Residents in Japan -->
+      <details class="apple-card p-5">
+        <summary class="cursor-pointer text-[13px] font-semibold" style="color:var(--muted)">
+          English Reference Summary ({tier.grossMan * 10_000} JPY Gross Salary in Japan — 2026)
+        </summary>
+        <p class="mt-3 text-[13px] leading-relaxed" style="color:var(--muted)">
+          For a salaried employee earning {(tier.grossMan * 10_000).toLocaleString('en-US')} JPY ({tier.grossMan}man JPY) per year in Tokyo in 2026 (under age 40, single, 2 months bonus, Kyokai Kenpo health insurance at 4.955% employee share), estimated annual take-home pay is {base.annualNet.toLocaleString('en-US')} JPY ({base.takeHomeRate.toFixed(1)}% net rate), or {noBonus.monthlyNetAvg.toLocaleString('en-US')} JPY per month on a 12-month split. Total deductions are {base.totalDeduction.toLocaleString('en-US')} JPY, consisting of National Income Tax ({base.incomeTax.toLocaleString('en-US')} JPY at the {base.marginalIncomeTaxRatePct}% marginal bracket plus 2.1% surtax), Local Resident Tax ({base.residentTax.toLocaleString('en-US')} JPY at 10%), Health Insurance ({base.healthIns.toLocaleString('en-US')} JPY), Employees Pension ({base.pension.toLocaleString('en-US')} JPY at 9.15%), and Employment Insurance ({base.employmentIns.toLocaleString('en-US')} JPY at 0.55%). Estimated Furusato Nozei donation ceiling is {base.furusatoLimit.toLocaleString('en-US')} JPY. Employees aged 40 to 64 pay an additional 0.795% Nursing Care Insurance contribution, resulting in an annual net of {age40.annualNet.toLocaleString('en-US')} JPY.
+        </p>
+      </details>
+
+      <!-- Prev / Next Navigation -->
+      <div class="flex items-center justify-between gap-4 pt-4" style="border-top:1px solid var(--border)">
+        {prevTier ? (
+          <a href={`/salary/${prevTier.slug}/`} class="apple-link text-[14px] font-semibold">
+            ← {prevTier.label}の手取り
+          </a>
+        ) : (
+          <span></span>
+        )}
+        <a href="/salary/" class="text-[13px] hover:underline" style="color:var(--muted)">一覧へ戻る</a>
+        {nextTier ? (
+          <a href={`/salary/${nextTier.slug}/`} class="apple-link text-[14px] font-semibold">
+            {nextTier.label}の手取り →
+          </a>
+        ) : (
+          <span></span>
+        )}
+      </div>
+    </div>
+  </section>
+</BaseLayout>

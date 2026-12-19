@@ -1,0 +1,131 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../config/site';
+
+const aboutLd = {
+  '@context': 'https://schema.org',
+  '@type': 'AboutPage',
+  name: `計算根拠・運営情報 | ${SITE.name}`,
+  url: `${SITE.url}/about/`,
+  inLanguage: 'ja',
+  mainEntity: {
+    '@type': 'Organization',
+    name: SITE.name,
+    url: SITE.url,
+    logo: `${SITE.url}/og-cover.png`,
+    email: SITE.email,
+    description: SITE.description,
+  },
+};
+
+const breadcrumbLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'ホーム', item: `${SITE.url}/` },
+    { '@type': 'ListItem', position: 2, name: '計算根拠・運営情報', item: `${SITE.url}/about/` },
+  ],
+};
+---
+
+<BaseLayout
+  title="計算根拠・公的出典・運営情報 | Jptedori"
+  description="Jptedoriの2026・2027年手取り計算式、国税庁・厚生労働省・協会けんぽの公的一次情報ソース、更新履歴および免責事項。"
+  jsonLd={[aboutLd, breadcrumbLd]}
+>
+  <section class="w-full py-12 sm:py-16 px-4 sm:px-6" style="background:var(--bg);color:var(--ink)">
+    <div class="mx-auto max-w-[820px] space-y-10">
+      <nav aria-label="パンくずリスト" class="text-[12px]" style="color:var(--muted)">
+        <a href="/" class="apple-link">ホーム</a>
+        <span class="mx-1.5">/</span>
+        <span>計算根拠・運営情報</span>
+      </nav>
+
+      <header class="space-y-3">
+        <p class="text-[13px] font-semibold" style="color:var(--accent-link)">透明性と一次情報</p>
+        <h1 class="text-3xl sm:text-[42px] font-semibold tracking-tight" style="color:var(--ink)">
+          計算根拠・公的出典について
+        </h1>
+        <p class="text-[15px] leading-relaxed" style="color:var(--muted)">
+          Jptedoriは、日本の会社員が「額面年収からいくら手元に残るか」を登録不要・ブラウザ完結で正確に把握するための独立系シミュレーションツールです。すべての計算は公的一次情報に基づき、入力データは外部サーバーに送信されません。
+        </p>
+      </header>
+
+      <!-- Formula Specs -->
+      <section class="apple-card p-6 sm:p-8 space-y-4">
+        <h2 class="text-[22px] font-semibold" style="color:var(--ink)">採用している計算式（2026・2027年基準）</h2>
+        <ol class="space-y-3 text-[14px] leading-relaxed list-decimal pl-5" style="color:var(--ink)">
+          <li>
+            <strong>社会保険料（標準報酬上限を反映）</strong>：
+            健康保険（東京 9.91%・大阪 10.24%・愛知 10.03%・福岡 10.31% の労使折半、標準報酬月額上限139万円・賞与年573万円）、介護保険（40〜64歳のみ 1.59% 折半＝0.795%）、厚生年金（18.3% 折半＝9.15%、標準報酬月額上限65万円・賞与1回150万円）、雇用保険（一般の事業 労働者負担0.55%）。
+          </li>
+          <li>
+            <strong>給与所得控除（2025/2026年税制改正）</strong>：
+            最低保障額65万円（年収190万円以下）、190万超〜360万円は30%＋8万円、360万超〜660万円は20%＋44万円、660万超〜850万円は10%＋110万円、850万円超は上限195万円。
+          </li>
+          <li>
+            <strong>所得税（復興特別所得税 2.1% 含む）</strong>：
+            基礎控除は合計所得に応じた2025/2026年改正特例（58万円〜95万円）を適用。配偶者控除（38万円・合計所得900万円超で段階減額）および一般扶養控除（38万円）を差し引き、国税庁の超過累進税率（5%〜45%）に1.021を乗算。
+          </li>
+          <li>
+            <strong>住民税</strong>：
+            基礎控除43万円・配偶者/扶養控除33万円を控除後、所得割10%＋均等割5,000円（森林環境税含む）− 調整控除2,500円で算出。
+          </li>
+          <li>
+            <strong>ふるさと納税 控除上限目安</strong>：
+            総務省基準式「住民税所得割額 × 20% ÷（90% − 所得税率 × 1.021）＋ 2,000円」（1,000円未満切り捨て）で算出。
+          </li>
+        </ol>
+      </section>
+
+      <!-- Official Primary Sources -->
+      <section class="apple-card p-6 sm:p-8 space-y-4">
+        <h2 class="text-[22px] font-semibold" style="color:var(--ink)">参照している公的一次情報ソース</h2>
+        <ul class="space-y-3 text-[14px]">
+          <li>
+            <a href="https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1410.htm" target="_blank" rel="noopener noreferrer" class="apple-link font-semibold">
+              国税庁（nta.go.jp）— 給与所得控除・所得税の税率・令和7年度税制改正
+            </a>
+          </li>
+          <li>
+            <a href="https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/0000108634.html" target="_blank" rel="noopener noreferrer" class="apple-link font-semibold">
+              厚生労働省（mhlw.go.jp）— 雇用保険料率・厚生年金保険制度
+            </a>
+          </li>
+          <li>
+            <a href="https://www.kyoukaikenpo.or.jp/g7/cat330/sb3150/" target="_blank" rel="noopener noreferrer" class="apple-link font-semibold">
+              全国健康保険協会 協会けんぽ（kyoukaikenpo.or.jp）— 都道府県別 健康保険・介護保険料率
+            </a>
+          </li>
+          <li>
+            <a href="https://www.soumu.go.jp/main_sosiki/jichi_zeisei/czaisei/czaisei_seido/furusato/mechanism/deduction.html" target="_blank" rel="noopener noreferrer" class="apple-link font-semibold">
+              総務省（soumu.go.jp）— ふるさと納税の控除上限計算の仕組み
+            </a>
+          </li>
+        </ul>
+      </section>
+
+      <!-- Changelog & Disclaimer -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <section class="apple-card p-6 space-y-3">
+          <h2 class="text-[18px] font-semibold" style="color:var(--ink)">更新履歴</h2>
+          <ul class="space-y-2 text-[13px]" style="color:var(--muted)">
+            <li><strong style="color:var(--ink)">2026-04-01</strong>：2026年度 協会けんぽ都道府県別料率（東京・大阪・愛知・福岡）および雇用保険料率0.55%を反映。</li>
+            <li><strong style="color:var(--ink)">2026-04-01</strong>：給与所得控除65万円・所得税基礎控除特例（58万〜95万円）に対応。</li>
+            <li><strong style="color:var(--ink)">2026-04-01</strong>：年収200万〜1,500万円（20段階）詳細比較ページおよびPNG給与明細カード出力を公開。</li>
+          </ul>
+        </section>
+
+        <section class="apple-card p-6 space-y-3">
+          <h2 class="text-[18px] font-semibold" style="color:var(--ink)">免責事項・お問い合わせ</h2>
+          <p class="text-[13px] leading-relaxed" style="color:var(--muted)">
+            当サイトの計算結果は一般的な会社員モデルの概算値であり、税務アドバイスではありません。正確な税額・控除額は勤務先の給与明細・源泉徴収票、税務署、または税理士にご確認ください。
+          </p>
+          <p class="text-[13px]" style="color:var(--ink)">
+            お問い合わせ：<a href={`mailto:${SITE.email}`} class="apple-link font-semibold">{SITE.email}</a>
+          </p>
+        </section>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

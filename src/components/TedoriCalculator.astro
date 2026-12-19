@@ -1,0 +1,662 @@
+---
+import { calculateTedori, formatMan, formatYen } from '../data/tedori';
+
+interface Props {
+  initialIncome?: number;
+}
+
+const { initialIncome = 500 } = Astro.props;
+const safeInitial = Math.min(2000, Math.max(200, Math.round(initialIncome / 10) * 10));
+const init = calculateTedori({
+  grossMan: safeInitial,
+  ageGroup: 'u40',
+  dependents: 'none',
+  bonusMonths: 2,
+  prefecture: 'tokyo',
+});
+
+const quickPills = [300, 400, 500, 600, 800, 1000];
+---
+
+<div
+  id="calculator"
+  data-track-sec="calculator"
+  data-initial-income={safeInitial}
+  class="apple-bento mx-auto w-full max-w-[980px] p-5 sm:p-8 lg:p-10 text-left"
+>
+  <div class="grid grid-cols-1 gap-7 lg:grid-cols-12 lg:gap-8">
+    <!-- Left Column: Controls -->
+    <div class="lg:col-span-5 space-y-5">
+      <!-- Gross Salary Input + Slider -->
+      <div class="space-y-2.5">
+        <div class="flex items-baseline justify-between gap-2">
+          <label for="gross-income-input" class="text-[13px] font-semibold" style="color:var(--ink)">
+            額面年収（税込）
+          </label>
+          <div class="flex items-baseline gap-1">
+            <input
+              id="gross-income-input"
+              name="gross_income"
+              type="number"
+              min="200"
+              max="2000"
+              step="10"
+              value={safeInitial}
+              inputmode="numeric"
+              class="w-24 rounded-xl px-2.5 py-1 text-right text-[22px] font-semibold tabular-nums outline-none"
+              style="background:var(--surface-elevated);color:var(--ink);border:1px solid var(--border)"
+            />
+            <span class="text-[14px] font-semibold" style="color:var(--muted)">万円</span>
+          </div>
+        </div>
+
+        <input
+          id="gross-income-slider"
+          name="gross_income_slider"
+          type="range"
+          min="200"
+          max="2000"
+          step="10"
+          value={safeInitial}
+          aria-label="額面年収スライダー（200万円〜2,000万円）"
+          class="apple-range"
+        />
+
+        <div class="flex justify-between text-[11px] tabular-nums" style="color:var(--muted)">
+          <span>200万</span>
+          <span>600万</span>
+          <span>1,000万</span>
+          <span>1,500万</span>
+          <span>2,000万</span>
+        </div>
+
+        <!-- Quick Presets -->
+        <div class="flex flex-wrap gap-1.5 pt-1" role="group" aria-label="年収クイック選択">
+          {quickPills.map((val) => (
+            <button
+              type="button"
+              data-income-pill={val}
+              class="income-pill spring-press cursor-pointer rounded-full px-3 py-1 text-[12px] font-semibold tabular-nums transition"
+              style={
+                val === safeInitial
+                  ? 'background:#0071e3;color:#ffffff;border:1px solid #0071e3'
+                  : 'background:var(--surface-elevated);color:var(--ink);border:1px solid var(--border)'
+              }
+            >
+              {val}万
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <!-- Age Toggle -->
+      <div class="space-y-1.5">
+        <div class="text-[12px] font-semibold" style="color:var(--muted)">年齢（介護保険の有無）</div>
+        <div class="grid grid-cols-2 gap-1.5" role="group" aria-label="年齢区分">
+          <button
+            type="button"
+            data-age="u40"
+            class="seg-btn spring-press cursor-pointer rounded-full px-3 py-2 text-[12px] font-semibold"
+            style="background:#0071e3;color:#ffffff;border:1px solid #0071e3"
+          >
+            40歳未満
+          </button>
+          <button
+            type="button"
+            data-age="40to64"
+            class="seg-btn spring-press cursor-pointer rounded-full px-3 py-2 text-[12px] font-semibold"
+            style="background:var(--surface-elevated);color:var(--ink);border:1px solid var(--border)"
+          >
+            40〜64歳（介護あり）
+          </button>
+        </div>
+      </div>
+
+      <!-- Dependents -->
+      <div class="space-y-1.5">
+        <div class="text-[12px] font-semibold" style="color:var(--muted)">扶養家族</div>
+        <div class="grid grid-cols-3 gap-1.5" role="group" aria-label="扶養家族">
+          <button
+            type="button"
+            data-dep="none"
+            class="seg-btn spring-press cursor-pointer rounded-full px-2.5 py-2 text-[12px] font-semibold"
+            style="background:#0071e3;color:#ffffff;border:1px solid #0071e3"
+          >
+            扶養なし
+          </button>
+          <button
+            type="button"
+            data-dep="spouse"
+            class="seg-btn spring-press cursor-pointer rounded-full px-2.5 py-2 text-[12px] font-semibold"
+            style="background:var(--surface-elevated);color:var(--ink);border:1px solid var(--border)"
+          >
+            配偶者あり
+          </button>
+          <button
+            type="button"
+            data-dep="two"
+            class="seg-btn spring-press cursor-pointer rounded-full px-2.5 py-2 text-[12px] font-semibold"
+            style="background:var(--surface-elevated);color:var(--ink);border:1px solid var(--border)"
+          >
+            扶養2名
+          </button>
+        </div>
+      </div>
+
+      <!-- Bonus Months -->
+      <div class="space-y-1.5">
+        <div class="text-[12px] font-semibold" style="color:var(--muted)">賞与（ボーナス）の目安</div>
+        <div class="grid grid-cols-3 gap-1.5" role="group" aria-label="賞与月数">
+          <button
+            type="button"
+            data-bonus="0"
+            class="seg-btn spring-press cursor-pointer rounded-full px-2.5 py-2 text-[12px] font-semibold"
+            style="background:var(--surface-elevated);color:var(--ink);border:1px solid var(--border)"
+          >
+            賞与なし
+          </button>
+          <button
+            type="button"
+            data-bonus="2"
+            class="seg-btn spring-press cursor-pointer rounded-full px-2.5 py-2 text-[12px] font-semibold"
+            style="background:#0071e3;color:#ffffff;border:1px solid #0071e3"
+          >
+            2ヶ月分
+          </button>
+          <button
+            type="button"
+            data-bonus="4"
+            class="seg-btn spring-press cursor-pointer rounded-full px-2.5 py-2 text-[12px] font-semibold"
+            style="background:var(--surface-elevated);color:var(--ink);border:1px solid var(--border)"
+          >
+            4ヶ月分
+          </button>
+        </div>
+      </div>
+
+      <!-- Prefecture -->
+      <div class="space-y-1.5">
+        <label for="prefecture-select" class="block text-[12px] font-semibold" style="color:var(--muted)">
+          勤務地（2026年度 協会けんぽ料率）
+        </label>
+        <select
+          id="prefecture-select"
+          name="prefecture"
+          class="w-full cursor-pointer rounded-full px-4 py-2.5 text-[13px] font-semibold outline-none"
+          style="background:var(--surface-elevated);color:var(--ink);border:1px solid var(--border)"
+        >
+          <option value="tokyo" selected>東京・協会けんぽ（9.91% / 本人4.955%）</option>
+          <option value="osaka">大阪・協会けんぽ（10.24% / 本人5.120%）</option>
+          <option value="aichi">愛知・協会けんぽ（10.03% / 本人5.015%）</option>
+          <option value="fukuoka">福岡・協会けんぽ（10.31% / 本人5.155%）</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Right Column: Live Results -->
+    <div class="lg:col-span-7 flex flex-col justify-between space-y-5">
+      <!-- Primary KPI Card -->
+      <div class="apple-card p-5 sm:p-6 space-y-5">
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
+          <div class="col-span-2 sm:col-span-1">
+            <div class="text-[12px] font-semibold" style="color:var(--muted)">年間手取り額</div>
+            <div id="out-annual-net" class="mt-1 text-[28px] sm:text-[32px] font-semibold leading-none tracking-tight tabular-nums" style="color:var(--ink)">
+              {formatMan(init.annualNet)}
+            </div>
+            <div id="out-annual-net-yen" class="mt-1 text-[12px] tabular-nums" style="color:var(--muted)">
+              {formatYen(init.annualNet)}
+            </div>
+          </div>
+
+          <div>
+            <div class="text-[12px] font-semibold" style="color:var(--muted)" id="out-monthly-label">
+              月額手取り（毎月）
+            </div>
+            <div id="out-monthly-net" class="mt-1 text-[24px] sm:text-[26px] font-semibold leading-none tracking-tight tabular-nums" style="color:var(--ink)">
+              {formatMan(init.monthlyNetRegular)}
+            </div>
+            <div id="out-bonus-sub" class="mt-1 text-[12px] tabular-nums" style="color:var(--muted)">
+              賞与1回 約{formatMan(init.bonusNetEach)}
+            </div>
+          </div>
+
+          <div>
+            <div class="text-[12px] font-semibold" style="color:var(--muted)">手取り率</div>
+            <div id="out-rate" class="mt-1 text-[24px] sm:text-[26px] font-semibold leading-none tracking-tight tabular-nums" style="color:#0071e3">
+              {init.takeHomeRate.toFixed(1)}%
+            </div>
+            <div id="out-deduction-sub" class="mt-1 text-[12px] tabular-nums" style="color:var(--muted)">
+              控除計 {formatMan(init.totalDeduction)}
+            </div>
+          </div>
+        </div>
+
+        <!-- Stacked Breakdown Bar -->
+        <div class="space-y-2">
+          <div class="flex h-3.5 w-full overflow-hidden rounded-full" style="background:var(--surface)" aria-label="額面年収の内訳バー">
+            <div id="bar-net" style={`width:${init.takeHomeRate}%;background:#0071e3`} title="手取り"></div>
+            <div id="bar-income-tax" style={`width:${((init.incomeTax / init.grossYen) * 100).toFixed(2)}%;background:#ff9f0a`} title="所得税"></div>
+            <div id="bar-resident-tax" style={`width:${((init.residentTax / init.grossYen) * 100).toFixed(2)}%;background:#ff3b30`} title="住民税"></div>
+            <div id="bar-health" style={`width:${(((init.healthIns + init.careIns) / init.grossYen) * 100).toFixed(2)}%;background:#34c759`} title="健康・介護保険"></div>
+            <div id="bar-pension" style={`width:${((init.pension / init.grossYen) * 100).toFixed(2)}%;background:#af52de`} title="厚生年金"></div>
+            <div id="bar-employment" style={`width:${((init.employmentIns / init.grossYen) * 100).toFixed(2)}%;background:#8e8e93`} title="雇用保険"></div>
+          </div>
+          <div class="flex flex-wrap gap-x-3.5 gap-y-1 text-[11px]" style="color:var(--muted)">
+            <span class="inline-flex items-center gap-1"><i class="inline-block h-2 w-2 rounded-full" style="background:#0071e3"></i>手取り</span>
+            <span class="inline-flex items-center gap-1"><i class="inline-block h-2 w-2 rounded-full" style="background:#ff9f0a"></i>所得税</span>
+            <span class="inline-flex items-center gap-1"><i class="inline-block h-2 w-2 rounded-full" style="background:#ff3b30"></i>住民税</span>
+            <span class="inline-flex items-center gap-1"><i class="inline-block h-2 w-2 rounded-full" style="background:#34c759"></i>健康・介護保険</span>
+            <span class="inline-flex items-center gap-1"><i class="inline-block h-2 w-2 rounded-full" style="background:#af52de"></i>厚生年金</span>
+            <span class="inline-flex items-center gap-1"><i class="inline-block h-2 w-2 rounded-full" style="background:#8e8e93"></i>雇用保険</span>
+          </div>
+        </div>
+
+        <!-- Itemized Breakdown Table -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-1 text-[13px]">
+          <div class="rounded-xl p-3" style="background:var(--surface)">
+            <div class="text-[11px]" style="color:var(--muted)">所得税（復興税込）</div>
+            <div id="out-income-tax" class="mt-0.5 font-semibold tabular-nums" style="color:var(--ink)">{formatYen(init.incomeTax)}</div>
+            <div id="out-marginal-rate" class="text-[11px]" style="color:var(--muted)">税率区分 {init.marginalIncomeTaxRatePct}%</div>
+          </div>
+          <div class="rounded-xl p-3" style="background:var(--surface)">
+            <div class="text-[11px]" style="color:var(--muted)">住民税（年額）</div>
+            <div id="out-resident-tax" class="mt-0.5 font-semibold tabular-nums" style="color:var(--ink)">{formatYen(init.residentTax)}</div>
+            <div class="text-[11px]" style="color:var(--muted)">所得割10%＋均等割</div>
+          </div>
+          <div class="rounded-xl p-3" style="background:var(--surface)">
+            <div class="text-[11px]" style="color:var(--muted)">健康保険料</div>
+            <div id="out-health-ins" class="mt-0.5 font-semibold tabular-nums" style="color:var(--ink)">{formatYen(init.healthIns)}</div>
+            <div id="out-care-sub" class="text-[11px]" style="color:var(--muted)">介護保険 0円</div>
+          </div>
+          <div class="rounded-xl p-3" style="background:var(--surface)">
+            <div class="text-[11px]" style="color:var(--muted)">厚生年金保険料</div>
+            <div id="out-pension" class="mt-0.5 font-semibold tabular-nums" style="color:var(--ink)">{formatYen(init.pension)}</div>
+            <div class="text-[11px]" style="color:var(--muted)">本人負担 9.15%</div>
+          </div>
+          <div class="rounded-xl p-3" style="background:var(--surface)">
+            <div class="text-[11px]" style="color:var(--muted)">雇用保険料</div>
+            <div id="out-emp-ins" class="mt-0.5 font-semibold tabular-nums" style="color:var(--ink)">{formatYen(init.employmentIns)}</div>
+            <div class="text-[11px]" style="color:var(--muted)">一般事業 0.55%</div>
+          </div>
+          <div class="rounded-xl p-3" style="background:var(--surface);border:1px solid var(--border)">
+            <div class="text-[11px] font-semibold" style="color:var(--accent-link)">ふるさと納税 上限目安</div>
+            <div id="out-furusato" class="mt-0.5 font-semibold tabular-nums" style="color:var(--ink)">{formatYen(init.furusatoLimit)}</div>
+            <div class="text-[11px]" style="color:var(--muted)">自己負担2,000円枠</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Action Toolbar: HD PNG Card · URL Share · Embed Copy -->
+      <div class="flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            id="btn-export-png"
+            type="button"
+            class="apple-pill-btn cursor-pointer px-4 py-2 text-[13px] font-semibold"
+          >
+            給与明細カード保存（PNG）
+          </button>
+          <button
+            id="btn-share-url"
+            type="button"
+            class="apple-ghost-pill cursor-pointer px-4 py-2 text-[13px] font-semibold"
+          >
+            結果を共有
+          </button>
+          <button
+            id="btn-copy-embed"
+            type="button"
+            class="spring-press cursor-pointer rounded-full px-3.5 py-2 text-[12px] font-semibold"
+            style="background:var(--surface-elevated);color:var(--ink);border:1px solid var(--border)"
+          >
+            &lt;&gt; Embed
+          </button>
+        </div>
+        <span id="calc-toast" role="status" aria-live="polite" class="text-[12px] font-semibold" style="color:var(--accent-link)"></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { calculateTedori, formatMan, formatYen, PREFECTURES, type AgeGroup, type BonusMonths, type DependentsType, type PrefectureKey } from '../data/tedori';
+  import { markLivePreviewOnce, safeCopyText, safeStorageGet, safeStorageSet, trackEvent } from '../lib/checkout-client';
+  import { registerSiteWebMcp } from '../lib/webmcp-client';
+
+  const STORAGE_KEY = 'jptedori_calc_v1';
+  const root = document.getElementById('calculator');
+  if (root) {
+    const initialFromAttr = Number(root.dataset.initialIncome || 500);
+    const inputEl = document.getElementById('gross-income-input') as HTMLInputElement | null;
+    const sliderEl = document.getElementById('gross-income-slider') as HTMLInputElement | null;
+    const prefEl = document.getElementById('prefecture-select') as HTMLSelectElement | null;
+    const toastEl = document.getElementById('calc-toast');
+
+    const state: {
+      grossMan: number;
+      ageGroup: AgeGroup;
+      dependents: DependentsType;
+      bonusMonths: BonusMonths;
+      prefecture: PrefectureKey;
+    } = {
+      grossMan: initialFromAttr,
+      ageGroup: 'u40',
+      dependents: 'none',
+      bonusMonths: 2,
+      prefecture: 'tokyo',
+    };
+
+    // 1. Restore from localStorage first (only on homepage when initialIncome === 500)
+    try {
+      const savedRaw = safeStorageGet('local', STORAGE_KEY);
+      if (savedRaw && initialFromAttr === 500) {
+        const parsed = JSON.parse(savedRaw);
+        if (parsed && typeof parsed.grossMan === 'number') {
+          state.grossMan = Math.min(2000, Math.max(200, Math.round(parsed.grossMan / 10) * 10));
+        }
+        if (parsed?.ageGroup === '40to64' || parsed?.ageGroup === 'u40') state.ageGroup = parsed.ageGroup;
+        if (parsed?.dependents === 'none' || parsed?.dependents === 'spouse' || parsed?.dependents === 'two') state.dependents = parsed.dependents;
+        if (parsed?.bonusMonths === 0 || parsed?.bonusMonths === 2 || parsed?.bonusMonths === 4) state.bonusMonths = parsed.bonusMonths;
+        if (parsed?.prefecture && parsed.prefecture in PREFECTURES) state.prefecture = parsed.prefecture;
+      }
+    } catch {}
+
+    // 2. Override with URL params (?income=600&age=40to64&dep=spouse&bonus=4&pref=osaka)
+    try {
+      const sp = new URLSearchParams(location.search);
+      const qInc = Number(sp.get('income'));
+      if (Number.isFinite(qInc) && qInc >= 200 && qInc <= 2000) {
+        state.grossMan = Math.round(qInc / 10) * 10;
+      }
+      const qAge = sp.get('age');
+      if (qAge === 'u40' || qAge === '40to64') state.ageGroup = qAge;
+      const qDep = sp.get('dep');
+      if (qDep === 'none' || qDep === 'spouse' || qDep === 'two') state.dependents = qDep;
+      const qBonus = Number(sp.get('bonus'));
+      if (qBonus === 0 || qBonus === 2 || qBonus === 4) state.bonusMonths = qBonus as BonusMonths;
+      const qPref = sp.get('pref');
+      if (qPref && qPref in PREFECTURES) state.prefecture = qPref as PrefectureKey;
+    } catch {}
+
+    function showToast(msg: string) {
+      if (!toastEl) return;
+      toastEl.textContent = msg;
+      window.setTimeout(() => {
+        if (toastEl.textContent === msg) toastEl.textContent = '';
+      }, 2800);
+    }
+
+    function setBtnActive(btn: Element, active: boolean) {
+      const el = btn as HTMLElement;
+      if (active) {
+        el.style.background = '#0071e3';
+        el.style.color = '#ffffff';
+        el.style.border = '1px solid #0071e3';
+      } else {
+        el.style.background = 'var(--surface-elevated)';
+        el.style.color = 'var(--ink)';
+        el.style.border = '1px solid var(--border)';
+      }
+    }
+
+    function setText(id: string, val: string) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = val;
+    }
+
+    function setBarWidth(id: string, pct: number) {
+      const el = document.getElementById(id);
+      if (el) el.style.width = `${Math.max(0, pct).toFixed(2)}%`;
+    }
+
+    function render(userInitiated = false) {
+      const res = calculateTedori(state);
+
+      if (inputEl && Number(inputEl.value) !== state.grossMan) inputEl.value = String(state.grossMan);
+      if (sliderEl && Number(sliderEl.value) !== state.grossMan) sliderEl.value = String(state.grossMan);
+      if (prefEl && prefEl.value !== state.prefecture) prefEl.value = state.prefecture;
+
+      root!.querySelectorAll('[data-income-pill]').forEach((b) => {
+        setBtnActive(b, Number((b as HTMLElement).dataset.incomePill) === state.grossMan);
+      });
+      root!.querySelectorAll('[data-age]').forEach((b) => {
+        setBtnActive(b, (b as HTMLElement).dataset.age === state.ageGroup);
+      });
+      root!.querySelectorAll('[data-dep]').forEach((b) => {
+        setBtnActive(b, (b as HTMLElement).dataset.dep === state.dependents);
+      });
+      root!.querySelectorAll('[data-bonus]').forEach((b) => {
+        setBtnActive(b, Number((b as HTMLElement).dataset.bonus) === state.bonusMonths);
+      });
+
+      setText('out-annual-net', formatMan(res.annualNet));
+      setText('out-annual-net-yen', formatYen(res.annualNet));
+      setText('out-monthly-label', state.bonusMonths === 0 ? '月額手取り（12分割）' : '月額手取り（毎月）');
+      setText('out-monthly-net', formatMan(state.bonusMonths === 0 ? res.monthlyNetAvg : res.monthlyNetRegular));
+      setText(
+        'out-bonus-sub',
+        state.bonusMonths === 0 ? '賞与なし（年俸12分割）' : `賞与1回 約${formatMan(res.bonusNetEach)}（年2回）`
+      );
+      setText('out-rate', `${res.takeHomeRate.toFixed(1)}%`);
+      setText('out-deduction-sub', `控除計 ${formatMan(res.totalDeduction)}`);
+
+      setText('out-income-tax', formatYen(res.incomeTax));
+      setText('out-marginal-rate', `所得税率区分 ${res.marginalIncomeTaxRatePct}%`);
+      setText('out-resident-tax', formatYen(res.residentTax));
+      setText('out-health-ins', formatYen(res.healthIns));
+      setText('out-care-sub', res.careIns > 0 ? `介護保険 ${formatYen(res.careIns)}` : '介護保険 0円');
+      setText('out-pension', formatYen(res.pension));
+      setText('out-emp-ins', formatYen(res.employmentIns));
+      setText('out-furusato', formatYen(res.furusatoLimit));
+
+      setBarWidth('bar-net', (res.annualNet / res.grossYen) * 100);
+      setBarWidth('bar-income-tax', (res.incomeTax / res.grossYen) * 100);
+      setBarWidth('bar-resident-tax', (res.residentTax / res.grossYen) * 100);
+      setBarWidth('bar-health', ((res.healthIns + res.careIns) / res.grossYen) * 100);
+      setBarWidth('bar-pension', (res.pension / res.grossYen) * 100);
+      setBarWidth('bar-employment', (res.employmentIns / res.grossYen) * 100);
+
+      safeStorageSet('local', STORAGE_KEY, JSON.stringify(state));
+
+      if (userInitiated) {
+        markLivePreviewOnce(`tedori_${state.grossMan}man`);
+      }
+    }
+
+    sliderEl?.addEventListener('input', () => {
+      state.grossMan = Math.min(2000, Math.max(200, Math.round(Number(sliderEl.value) / 10) * 10));
+      render(true);
+    });
+
+    inputEl?.addEventListener('change', () => {
+      const v = Number(inputEl.value);
+      state.grossMan = Number.isFinite(v) ? Math.min(2000, Math.max(200, Math.round(v / 10) * 10)) : 500;
+      render(true);
+    });
+
+    root.querySelectorAll('[data-income-pill]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.grossMan = Number((btn as HTMLElement).dataset.incomePill || 500);
+        render(true);
+      });
+    });
+
+    root.querySelectorAll('[data-age]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.ageGroup = ((btn as HTMLElement).dataset.age as AgeGroup) || 'u40';
+        render(true);
+      });
+    });
+
+    root.querySelectorAll('[data-dep]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.dependents = ((btn as HTMLElement).dataset.dep as DependentsType) || 'none';
+        render(true);
+      });
+    });
+
+    root.querySelectorAll('[data-bonus]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.bonusMonths = Number((btn as HTMLElement).dataset.bonus || 2) as BonusMonths;
+        render(true);
+      });
+    });
+
+    prefEl?.addEventListener('change', () => {
+      const val = prefEl.value as PrefectureKey;
+      if (val in PREFECTURES) {
+        state.prefecture = val;
+        render(true);
+      }
+    });
+
+    function buildShareUrl(): string {
+      const u = new URL('/', 'https://jptedori.com');
+      u.searchParams.set('income', String(state.grossMan));
+      u.searchParams.set('age', state.ageGroup);
+      u.searchParams.set('dep', state.dependents);
+      u.searchParams.set('bonus', String(state.bonusMonths));
+      u.searchParams.set('pref', state.prefecture);
+      return u.toString();
+    }
+
+    // 1200x630 HD PNG Payslip Card Export
+    document.getElementById('btn-export-png')?.addEventListener('click', () => {
+      const res = calculateTedori(state);
+      const canvas = document.createElement('canvas');
+      canvas.width = 1200;
+      canvas.height = 630;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      const isDark = document.documentElement.dataset.theme === 'dark';
+      ctx.fillStyle = isDark ? '#000000' : '#ffffff';
+      ctx.fillRect(0, 0, 1200, 630);
+
+      // Bento card frame
+      ctx.fillStyle = isDark ? '#1d1d1f' : '#f5f5f7';
+      ctx.beginPath();
+      ctx.roundRect(48, 44, 1104, 542, 32);
+      ctx.fill();
+
+      // Header
+      ctx.fillStyle = '#0071e3';
+      ctx.font = '600 22px -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif';
+      ctx.fillText('Jptedori · 2026年 手取り給与明細サマリー', 96, 108);
+
+      const depLabel = state.dependents === 'none' ? '扶養なし' : state.dependents === 'spouse' ? '配偶者あり' : '扶養2名';
+      const ageLabel = state.ageGroup === '40to64' ? '40〜64歳(介護あり)' : '40歳未満';
+      const bonusLabel = state.bonusMonths === 0 ? '賞与なし' : `賞与${state.bonusMonths}ヶ月`;
+      ctx.fillStyle = isDark ? '#a1a1a6' : '#6e6e73';
+      ctx.font = '400 20px -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif';
+      ctx.fillText(
+        `額面年収 ${state.grossMan.toLocaleString('ja-JP')}万円 ｜ ${ageLabel} ｜ ${depLabel} ｜ ${bonusLabel} ｜ ${PREFECTURES[state.prefecture].shortLabel}`,
+        96,
+        146
+      );
+
+      // Big KPI Row
+      ctx.fillStyle = isDark ? '#f5f5f7' : '#1d1d1f';
+      ctx.font = '600 68px -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif';
+      ctx.fillText(`年間手取り ${formatMan(res.annualNet)}`, 96, 242);
+
+      ctx.fillStyle = '#0071e3';
+      ctx.font = '600 44px -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif';
+      ctx.fillText(`手取り率 ${res.takeHomeRate.toFixed(1)}%`, 820, 236);
+
+      // Stacked bar
+      const barX = 96;
+      const barY = 276;
+      const barW = 1008;
+      const barH = 22;
+      const segs = [
+        { v: res.annualNet, c: '#0071e3' },
+        { v: res.incomeTax, c: '#ff9f0a' },
+        { v: res.residentTax, c: '#ff3b30' },
+        { v: res.healthIns + res.careIns, c: '#34c759' },
+        { v: res.pension, c: '#af52de' },
+        { v: res.employmentIns, c: '#8e8e93' },
+      ];
+      let curX = barX;
+      segs.forEach((s) => {
+        const w = Math.max(0, (s.v / res.grossYen) * barW);
+        ctx.fillStyle = s.c;
+        ctx.fillRect(curX, barY, w, barH);
+        curX += w;
+      });
+
+      // 6 Breakdown Tiles
+      const items = [
+        { k: '月額手取り（毎月）', v: formatMan(state.bonusMonths === 0 ? res.monthlyNetAvg : res.monthlyNetRegular) },
+        { k: '所得税（復興税込）', v: formatYen(res.incomeTax) },
+        { k: '住民税（年額）', v: formatYen(res.residentTax) },
+        { k: '健康・介護保険料', v: formatYen(res.healthIns + res.careIns) },
+        { k: '厚生年金・雇用保険', v: formatYen(res.pension + res.employmentIns) },
+        { k: 'ふるさと納税 上限目安', v: formatYen(res.furusatoLimit) },
+      ];
+      items.forEach((it, idx) => {
+        const col = idx % 3;
+        const row = Math.floor(idx / 3);
+        const x = 96 + col * 344;
+        const y = 330 + row * 102;
+        ctx.fillStyle = isDark ? '#272729' : '#ffffff';
+        ctx.beginPath();
+        ctx.roundRect(x, y, 320, 84, 16);
+        ctx.fill();
+
+        ctx.fillStyle = isDark ? '#a1a1a6' : '#6e6e73';
+        ctx.font = '400 17px -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif';
+        ctx.fillText(it.k, x + 20, y + 30);
+
+        ctx.fillStyle = isDark ? '#f5f5f7' : '#1d1d1f';
+        ctx.font = '600 26px -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif';
+        ctx.fillText(it.v, x + 20, y + 66);
+      });
+
+      // Footer attribution
+      ctx.fillStyle = isDark ? '#a1a1a6' : '#6e6e73';
+      ctx.font = '400 17px -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif';
+      ctx.fillText('https://jptedori.com — 2026年税制改正・協会けんぽ料率対応', 96, 560);
+
+      const a = document.createElement('a');
+      a.download = `jptedori-${state.grossMan}man-2026.png`;
+      a.href = canvas.toDataURL('image/png');
+      a.click();
+      trackEvent('preview_download', `png_${state.grossMan}man`);
+      showToast('1200×630 給与明細カードを保存しました');
+    });
+
+    // URL Share (Web Share API + Safari-safe copy fallback)
+    document.getElementById('btn-share-url')?.addEventListener('click', async () => {
+      const res = calculateTedori(state);
+      const url = buildShareUrl();
+      const text = `年収${state.grossMan}万円の手取りは年間約${formatMan(res.annualNet)}（手取り率${res.takeHomeRate.toFixed(1)}%・ふるさと納税上限${formatYen(res.furusatoLimit)}）`;
+      if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+        try {
+          await navigator.share({ title: `年収${state.grossMan}万円の手取り試算 | Jptedori`, text, url });
+          trackEvent('share', `native_${state.grossMan}man`);
+          return;
+        } catch (err: any) {
+          if (err?.name === 'AbortError') return;
+        }
+      }
+      const ok = await safeCopyText(url);
+      trackEvent('share', `copy_${state.grossMan}man`);
+      showToast(ok ? '共有URLをコピーしました' : url);
+    });
+
+    // Embed Copy
+    document.getElementById('btn-copy-embed')?.addEventListener('click', async () => {
+      const embedUrl = `https://jptedori.com/?embed=1&income=${state.grossMan}&age=${state.ageGroup}&dep=${state.dependents}&bonus=${state.bonusMonths}&pref=${state.prefecture}`;
+      const snippet = `<iframe src="${embedUrl}" width="100%" height="680" style="border:0;border-radius:20px" loading="lazy" title="Jptedori 手取り計算シミュレーター"></iframe>`;
+      const ok = await safeCopyText(snippet);
+      trackEvent('embed_copy', `embed_${state.grossMan}man`);
+      showToast(ok ? '埋め込み用iframeコードをコピーしました' : 'コピーできませんでした');
+    });
+
+    render(false);
+    try {
+      void registerSiteWebMcp();
+    } catch {}
+  }
+</script>

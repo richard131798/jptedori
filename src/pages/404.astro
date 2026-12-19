@@ -1,0 +1,25 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../config/site';
+---
+<BaseLayout title={`ページが見つかりません | ${SITE.name}`} noindex={true} pageType="404">
+  <section class="mx-auto max-w-2xl px-4 py-24 text-center space-y-5">
+    <p class="text-[13px] font-semibold" style="color:var(--accent-link)">404 Not Found</p>
+    <h1 class="text-3xl font-semibold tracking-tight" style="color:var(--ink)">お探しのページが見つかりません</h1>
+    <p class="text-[15px]" style="color:var(--muted)">URLが変更されたか、ページが削除された可能性があります。</p>
+    <div class="flex justify-center gap-3 pt-2">
+      <a href="/#calculator" class="apple-pill-btn px-5 py-2.5 text-[14px] font-semibold">手取りシミュレーターへ</a>
+      <a href="/salary/" class="apple-ghost-pill px-5 py-2.5 text-[14px] font-semibold">年収別早見表を見る</a>
+    </div>
+  </section>
+  <script is:inline>
+    (function () {
+      try {
+        var n = Number(sessionStorage.getItem('_404_cnt') || '0');
+        if (n >= 5) return;
+        sessionStorage.setItem('_404_cnt', String(n + 1));
+      } catch (e) {}
+      fetch('/api/track', { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true, body: JSON.stringify({ type: 'not_found', path: location.pathname }) }).catch(function () {});
+    })();
+  </script>
+</BaseLayout>

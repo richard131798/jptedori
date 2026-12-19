@@ -1,0 +1,100 @@
+---
+import { SITE } from '../config/site';
+
+export interface NextStepItem {
+  href: string;
+  label: string;
+  title: string;
+  desc: string;
+}
+
+interface Props {
+  items?: NextStepItem[];
+  currentPath?: string;
+  hide?: boolean;
+}
+
+const { items, currentPath = Astro.url.pathname, hide = false } = Astro.props;
+const norm = (p: string) => {
+  const clean = String(p || '/').split(/[?#]/)[0].replace(/\/index\.html$/i, '/').replace(/\.html$/i, '').replace(/\/+$/, '');
+  return clean || '/';
+};
+const cur = norm(currentPath);
+
+const skipRe = /^\/(admin|404|about|privacy|terms|refund)(\/|$)/i;
+const hidden = hide || skipRe.test(cur);
+
+const defaultItems: NextStepItem[] = [
+  {
+    href: '/#calculator',
+    label: 'シミュレーター',
+    title: '2026年 手取り計算ツール',
+    desc: '年収・扶養・賞与・都道府県を変えてリアルタイムに手取りを試算。',
+  },
+  {
+    href: '/salary/',
+    label: '年収別データ',
+    title: '年収200万〜1,500万円 早見表',
+    desc: '20段階の年収レンジごとに手取り・社会保険・ふるさと納税上限を比較。',
+  },
+  {
+    href: '/guides/',
+    label: '実務ガイド',
+    title: '税金・社会保険・節税ガイド',
+    desc: '2026年税制改正、年収の壁、賞与手取り、iDeCo・新NISAの優先順位を解説。',
+  },
+];
+
+const source = Array.isArray(items) && items.length ? items : defaultItems;
+const seen = new Set<string>();
+const visible = source
+  .filter((it) => {
+    const h = norm(it.href);
+    if (!it.href || h === cur || seen.has(h) || skipRe.test(h)) return false;
+    seen.add(h);
+    return true;
+  })
+  .slice(0, 3);
+---
+
+{!hidden && visible.length > 0 && (
+  <aside
+    aria-label="次のステップ"
+    class="embed-hide no-print py-12"
+    style="background:var(--bg);border-top:1px solid var(--border)"
+  >
+    <div class="mx-auto max-w-[1024px] px-4 sm:px-6">
+      <div class="mb-5 flex items-center justify-between gap-2">
+        <span class="text-[12px] font-semibold tracking-wide" style="color:var(--muted)">
+          関連ページ
+        </span>
+        <span class="text-[12px]" style="color:var(--muted)">
+          {SITE.name}
+        </span>
+      </div>
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        {visible.map((item) => (
+          <a
+            href={item.href}
+            class="apple-card group flex flex-col justify-between p-5 transition hover:opacity-90"
+          >
+            <div>
+              <div class="text-[11px] font-semibold" style="color:var(--accent-link)">
+                {item.label}
+              </div>
+              <div class="mt-1.5 text-[16px] font-semibold leading-snug" style="color:var(--ink)">
+                {item.title}
+              </div>
+              <p class="mt-1.5 text-[13px] leading-relaxed" style="color:var(--muted)">
+                {item.desc}
+              </p>
+            </div>
+            <div class="mt-4 text-[13px] font-semibold" style="color:var(--accent-link)">
+              詳しく見る →
+            </div>
+          </a>
+        ))}
+      </div>
+    </div>
+  </aside>
+)}

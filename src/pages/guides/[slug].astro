@@ -1,0 +1,296 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SITE } from '../../config/site';
+import { calculateTedori, formatMan, formatYen, GUIDES, type GuideArticle } from '../../data/tedori';
+
+export function getStaticPaths() {
+  return GUIDES.map((guide) => ({
+    params: { slug: guide.slug },
+    props: { guide },
+  }));
+}
+
+interface Props {
+  guide: GuideArticle;
+}
+
+const { guide } = Astro.props;
+const sampleCalc = calculateTedori({ grossMan: guide.ctaIncome, ageGroup: 'u40', dependents: 'none', bonusMonths: 2, prefecture: 'tokyo' });
+const hasOwnTable = guide.sections.some((s) => Boolean(s.table));
+
+const guideFaqItems = [
+  {
+    q: `${guide.shortTitle}は2026年税制改正に対応していますか？`,
+    a: 'はい。給与所得控除65万円・所得税の基礎控除特例（58万〜95万円）・2026年度協会けんぽ料率（東京9.91%・大阪10.24%・愛知10.03%・福岡10.31%）および雇用保険料率0.55%を反映しています。',
+  },
+  {
+    q: `年収${guide.ctaIncome}万円の場合の標準的な手取り目安はいくらですか？`,
+    a: `40歳未満・独身・東京（協会けんぽ）・賞与2ヶ月分のモデルで、年間手取り約${formatMan(sampleCalc.annualNet)}（手取り率${sampleCalc.takeHomeRate.toFixed(1)}%）、ふるさと納税上限目安は${formatYen(sampleCalc.furusatoLimit)}です。`,
+  },
+];
+
+const articleLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Article',
+  headline: guide.title,
+  description: guide.description,
+  inLanguage: 'ja',
+  datePublished: guide.updatedAt,
+  dateModified: guide.updatedAt,
+  author: { '@type': 'Organization', name: SITE.name, url: SITE.url },
+  publisher: {
+    '@type': 'Organization',
+    name: SITE.name,
+    url: SITE.url,
+    logo: { '@type': 'ImageObject', url: `${SITE.url}/og-cover.png` },
+  },
+  mainEntityOfPage: `${SITE.url}/guides/${guide.slug}/`,
+};
+
+const breadcrumbLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'ホーム', item: `${SITE.url}/` },
+    { '@type': 'ListItem', position: 2, name: 'ガイド一覧', item: `${SITE.url}/guides/` },
+    { '@type': 'ListItem', position: 3, name: guide.shortTitle, item: `${SITE.url}/guides/${guide.slug}/` },
+  ],
+};
+
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: guideFaqItems.map((f) => ({
+    '@type': 'Question',
+    name: f.q,
+    acceptedAnswer: { '@type': 'Answer', text: f.a },
+  })),
+};
+
+const otherGuides = GUIDES.filter((g) => g.slug !== guide.slug).slice(0, 2);
+const contextualPartners = SITE.defaultAffiliates.slice(0, 2);
+---
+
+<BaseLayout
+  title={`${guide.shortTitle} | Jptedori`}
+  description={guide.description}
+  jsonLd={[articleLd, breadcrumbLd, faqLd]}
+  nextSteps={[
+    {
+      href: `/?income=${guide.ctaIncome}#calculator`,
+      label: '手取りを試算',
+      title: `年収${guide.ctaIncome}万円で手取り計算ツールを開く`,
+      desc: 'この記事のルールを反映した2026年シミュレーターで即座に確認。',
+    },
+    ...otherGuides.map((og) => ({
+      href: `/guides/${og.slug}/`,
+      label: og.category,
+      title: og.shortTitle,
+      desc: og.description,
+    })),
+  ]}
+>
+  <article class="w-full py-12 sm:py-16 px-4 sm:px-6" style="background:var(--bg);color:var(--ink)">
+    <div class="mx-auto max-w-[780px] space-y-10">
+      <nav aria-label="パンくずリスト" class="text-[12px]" style="color:var(--muted)">
+        <a href="/" class="apple-link">ホーム</a>
+        <span class="mx-1.5">/</span>
+        <a href="/guides/" class="apple-link">ガイド一覧</a>
+        <span class="mx-1.5">/</span>
+        <span>{guide.shortTitle}</span>
+      </nav>
+
+      <header class="space-y-4">
+        <div class="flex items-center gap-3 text-[12px] font-semibold">
+          <span style="color:var(--accent-link)">{guide.category}</span>
+          <span style="color:var(--muted)">最終更新：{guide.updatedAt}</span>
+          <span style="color:var(--muted)">読了目安：約{guide.readMin}分</span>
+        </div>
+        <h1 class="text-3xl sm:text-[40px] font-semibold leading-[1.18] tracking-tight" style="color:var(--ink)">
+          {guide.title}
+        </h1>
+        <p class="rounded-2xl p-5 text-[15px] leading-relaxed" style="background:var(--surface);color:var(--ink)">
+          {guide.lead}
+        </p>
+        <div class="flex flex-wrap items-center gap-3 pt-1">
+          <a href={`/?income=${guide.ctaIncome}#calculator`} class="apple-pill-btn px-5 py-2 text-[13px] font-semibold">
+            シミュレーターで試算する →
+          </a>
+          <a href="/salary/" class="apple-ghost-pill px-4 py-2 text-[13px] font-semibold">
+            年収別早見表を見る
+          </a>
+        </div>
+      </header>
+
+      <div class="space-y-10">
+        {guide.sections.map((sec) => (
+          <section class="space-y-4">
+            <h2 class="text-2xl font-semibold tracking-tight" style="color:var(--ink)">
+              {sec.heading}
+            </h2>
+            {sec.paragraphs.map((p) => (
+              <p class="text-[16px] leading-[1.75]" style="color:var(--ink)">
+                {p}
+              </p>
+            ))}
+            {sec.bullets && sec.bullets.length > 0 && (
+              <ul class="space-y-2 rounded-2xl p-5 text-[15px] leading-relaxed list-disc pl-9" style="background:var(--surface);color:var(--ink)">
+                {sec.bullets.map((b) => (
+                  <li>{b}</li>
+                ))}
+              </ul>
+            )}
+            {sec.table && (
+              <div class="overflow-x-auto apple-card">
+                <table class="w-full text-left border-collapse text-[14px] tabular-nums">
+                  <thead>
+                    <tr style="border-bottom:1px solid var(--border);background:var(--surface);color:var(--muted)">
+                      {sec.table.headers.map((h) => (
+                        <th class="py-3 px-4 font-semibold">{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {sec.table.rows.map((r) => (
+                      <tr style="border-bottom:1px solid var(--border)">
+                        {r.map((cell, i) => (
+                          <td class={`py-3 px-4 ${i === 0 ? 'font-semibold' : ''}`} style={i === 0 ? 'color:var(--ink)' : 'color:var(--muted)'}>
+                            {cell}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        ))}
+      </div>
+
+      {!hasOwnTable && (
+        <section class="space-y-3">
+          <h2 class="text-2xl font-semibold tracking-tight" style="color:var(--ink)">
+            年収{guide.ctaIncome}万円モデルでの試算サンプル（2026年基準）
+          </h2>
+          <div class="overflow-x-auto apple-card">
+            <table class="w-full text-left border-collapse text-[14px] tabular-nums">
+              <thead>
+                <tr style="border-bottom:1px solid var(--border);background:var(--surface);color:var(--muted)">
+                  <th class="py-3 px-4 font-semibold">項目</th>
+                  <th class="py-3 px-4 font-semibold">年額目安</th>
+                  <th class="py-3 px-4 font-semibold">備考・料率</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr style="border-bottom:1px solid var(--border)">
+                  <td class="py-3 px-4 font-semibold">額面年収</td>
+                  <td class="py-3 px-4">{formatYen(sampleCalc.grossYen)}</td>
+                  <td class="py-3 px-4" style="color:var(--muted)">賞与2ヶ月分・東京（協会けんぽ）</td>
+                </tr>
+                <tr style="border-bottom:1px solid var(--border)">
+                  <td class="py-3 px-4 font-semibold">社会保険料合計</td>
+                  <td class="py-3 px-4">{formatYen(sampleCalc.totalSocial)}</td>
+                  <td class="py-3 px-4" style="color:var(--muted)">健保 4.955% + 厚生年金 9.15% + 雇用 0.55%</td>
+                </tr>
+                <tr style="border-bottom:1px solid var(--border)">
+                  <td class="py-3 px-4 font-semibold">所得税＋住民税</td>
+                  <td class="py-3 px-4">{formatYen(sampleCalc.totalTax)}</td>
+                  <td class="py-3 px-4" style="color:var(--muted)">所得税率 {sampleCalc.marginalIncomeTaxRatePct}%（×1.021）＋住民税 10%</td>
+                </tr>
+                <tr style="background:var(--surface)">
+                  <td class="py-3 px-4 font-semibold">年間手取り額</td>
+                  <td class="py-3 px-4 font-semibold" style="color:var(--accent-link)">{formatYen(sampleCalc.annualNet)}</td>
+                  <td class="py-3 px-4 font-semibold" style="color:var(--accent-link)">手取り率 {sampleCalc.takeHomeRate.toFixed(1)}% / 賞与1回 {formatMan(sampleCalc.bonusNetEach)}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
+      <!-- Practical Checklist + Formula Code Block -->
+      <section class="apple-card p-6 space-y-4">
+        <h2 class="text-[20px] font-semibold" style="color:var(--ink)">実務チェックリスト・計算式リファレンス</h2>
+        <ul class="space-y-2 text-[14px] leading-relaxed list-disc pl-5" style="color:var(--muted)">
+          <li>給与明細の「健康保険・厚生年金・雇用保険」の合計が年間社会保険料控除のベースになります（東京 4.955% / 厚生年金 9.15% / 雇用 0.55%）。</li>
+          <li>40歳〜64歳は介護保険料 0.795%（労使合計 1.59%）が上乗せされます。</li>
+          <li><a href={`/?income=${guide.ctaIncome}#calculator`} class="apple-link font-semibold">手取り計算シミュレーター</a> で自分の年収・扶養・都道府県を入れて最新数値を保存できます。</li>
+        </ul>
+        <pre class="overflow-x-auto rounded-xl p-4 text-[12px] font-mono" style="background:var(--surface);color:var(--ink)"><code>年間手取り = 額面年収 - 社会保険料(約14.7%〜15.5%) - 所得税(5%〜45% × 1.021) - 住民税(10% + 5,000円)
+モデル試算(年収{guide.ctaIncome}万円): 手取り {formatMan(sampleCalc.annualNet)} ({sampleCalc.takeHomeRate.toFixed(1)}%) / ふるさと納税上限 {formatYen(sampleCalc.furusatoLimit)}</code></pre>
+      </section>
+
+      <!-- Who Should Skip -->
+      <section class="apple-card p-6 space-y-2.5">
+        <h2 class="text-[18px] font-semibold" style="color:var(--ink)">このガイドの対象外・注意点</h2>
+        <p class="text-[14px] leading-relaxed" style="color:var(--muted)">{guide.whoShouldSkip}</p>
+      </section>
+
+      <!-- FAQ -->
+      <section class="space-y-4">
+        <h2 class="text-2xl font-semibold" style="color:var(--ink)">よくある質問</h2>
+        <div class="divide-y" style="border-top:1px solid var(--border);border-bottom:1px solid var(--border);border-color:var(--border)">
+          {guideFaqItems.map((item) => (
+            <details class="group py-4">
+              <summary class="flex cursor-pointer list-none items-center justify-between gap-4 text-[16px] font-semibold" style="color:var(--ink)">
+                <span>{item.q}</span>
+                <span class="text-[18px]" style="color:var(--muted)">+</span>
+              </summary>
+              <p class="mt-2.5 text-[14px] leading-relaxed" style="color:var(--muted)">{item.a}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+
+      <!-- Official Primary Sources -->
+      <section class="rounded-2xl p-6 space-y-3" style="background:var(--surface)">
+        <h2 class="text-[16px] font-semibold" style="color:var(--ink)">参照した公的一次情報</h2>
+        <ul class="space-y-1.5 text-[13px] list-disc pl-5">
+          {guide.sources.map((s) => (
+            <li>
+              <a href={s.url} target="_blank" rel="noopener noreferrer" class="apple-link font-semibold">
+                {s.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <!-- Contextual Partner Strip -->
+      <section class="space-y-3 pt-2">
+        <div class="flex items-baseline justify-between gap-2">
+          <h2 class="text-[16px] font-semibold" style="color:var(--ink)">関連サービス（PR・アフィリエイト広告）</h2>
+          <a href="/refund/" class="apple-link text-[12px]">広告表記方針</a>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          {contextualPartners.map((aff) => (
+            <a
+              href={`/api/go?to=${aff.slug}&pos=guide_${guide.slug}`}
+              rel="sponsored nofollow noopener"
+              target="_blank"
+              class="apple-card flex flex-col justify-between p-4 transition hover:opacity-90"
+            >
+              <div>
+                <span class="text-[11px] font-semibold" style="color:var(--accent-link)">{aff.badge}</span>
+                <div class="mt-1 text-[15px] font-semibold" style="color:var(--ink)">{aff.name}</div>
+                <p class="mt-1 text-[12px] leading-relaxed" style="color:var(--muted)">{aff.desc}</p>
+              </div>
+              <div class="mt-3 text-[12px] font-semibold" style="color:var(--accent-link)">{aff.ctaLabel}</div>
+            </a>
+          ))}
+        </div>
+      </section>
+
+      <!-- Collapsed English Summary for Foreign Residents in Japan -->
+      <details class="apple-card p-5">
+        <summary class="cursor-pointer text-[13px] font-semibold" style="color:var(--muted)">
+          English Reference Summary ({guide.shortTitle} — Japan 2026)
+        </summary>
+        <p class="mt-3 text-[13px] leading-relaxed" style="color:var(--muted)">
+          This 2026 and 2027 Japan payroll and tax reference guide explains {guide.shortTitle} for salaried employees working in Japan. Under the 2026 tax reform (650,000 JPY minimum employment income deduction and expanded basic deduction) and the Kyokai Kenpo insurance schedule, employee payroll deductions include Health Insurance (4.955% in Tokyo, 5.120% in Osaka, 5.015% in Aichi, 5.155% in Fukuoka), Nursing Care Insurance (0.795% for ages 40 to 64), Employees Pension Insurance (9.15% with statutory caps), Employment Insurance (0.55%), National Income Tax (5% to 45% progressive brackets plus 2.1% reconstruction surtax), and Local Resident Tax (10% plus 5,000 JPY). For a benchmark {(guide.ctaIncome * 10_000).toLocaleString('en-US')} JPY annual salary in Tokyo (12 months regular pay plus 2 months bonus), estimated annual take-home pay is {sampleCalc.annualNet.toLocaleString('en-US')} JPY ({sampleCalc.takeHomeRate.toFixed(1)}% net rate) with an estimated Furusato Nozei donation ceiling of {sampleCalc.furusatoLimit.toLocaleString('en-US')} JPY. Use the interactive Jptedori calculator to test your own gross income from 2,000,000 to 20,000,000 JPY, compare single versus married dependent deductions, adjust 0 to 4 months bonus split, and switch prefecture health insurance rates with zero account signup.
+        </p>
+      </details>
+    </div>
+  </article>
+</BaseLayout>
